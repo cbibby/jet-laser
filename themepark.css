@@ -1,0 +1,410 @@
+/* Styles specific to Theme Park Dream Park (layers cleanly over styles.css!) */
+
+.tp-stage-wrap {
+  position: relative;
+  width: min(1100px, 96vw);
+  flex: 1;
+  min-height: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+  background: #0b1228;
+}
+
+#tp-webgl-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+#game-canvas {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  pointer-events: none;
+  z-index: 6;
+}
+
+#game-canvas.overlay-active {
+  display: block;
+}
+
+#game-canvas.picking-active {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+/* Center subtle crosshair (shown in keyboard mode) */
+.tp-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0.72;
+}
+.tp-crosshair::before,
+.tp-crosshair::after {
+  content: "";
+  position: absolute;
+  background: #ffffff;
+  box-shadow: 0 0 4px rgba(15, 23, 42, 0.9);
+}
+.tp-crosshair::before {
+  left: 8px;
+  top: 0;
+  width: 2px;
+  height: 18px;
+}
+.tp-crosshair::after {
+  top: 8px;
+  left: 0;
+  height: 2px;
+  width: 18px;
+}
+
+/* Top-left & Top-right floating 3D HUD bars */
+.tp-hud-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.tp-hud-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.tp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #f8fafc;
+  font-size: 0.82rem;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.tp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  color: #f8fafc;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.tp-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(30, 41, 59, 0.95);
+  border-color: #7dd3fc;
+}
+
+.tp-btn.ride-btn {
+  background: linear-gradient(135deg, #facc15, #f97316);
+  border-color: #fde047;
+  color: #0f172a;
+  box-shadow: 0 4px 16px rgba(249, 115, 22, 0.45);
+}
+
+.tp-btn.ride-btn.riding {
+  background: linear-gradient(135deg, #fb7185, #e11d48);
+  border-color: #fda4af;
+  color: #ffffff;
+}
+
+.tp-btn.catalog-btn {
+  background: linear-gradient(135deg, #38bdf8, #2563eb);
+  border-color: #93c5fd;
+  color: #ffffff;
+}
+
+/* Ride Speedometer Overlay */
+.tp-ride-hud {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 2px solid #facc15;
+  color: #fde047;
+  font-weight: 900;
+  font-size: 0.95rem;
+  z-index: 5;
+  box-shadow: 0 6px 24px rgba(250, 204, 21, 0.3);
+}
+
+/* Selected item + Minecraft-style 9-slot Hotbar */
+.tp-bottom-dock {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  z-index: 5;
+  max-width: 96%;
+}
+
+.tp-selected-banner {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  color: #fde047;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.tp-hotbar {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+.tp-slot {
+  position: relative;
+  width: 62px;
+  height: 58px;
+  border-radius: 10px;
+  border: 2px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.85);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  padding: 3px;
+  transition: transform 0.1s ease, border-color 0.1s ease, background 0.1s ease;
+}
+
+.tp-slot:hover {
+  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.7);
+}
+
+.tp-slot.active {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.22);
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
+  transform: translateY(-3px);
+}
+
+.tp-slot-num {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-size: 0.64rem;
+  font-weight: 900;
+  color: #94a3b8;
+}
+
+.tp-slot-icon {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.tp-slot-name {
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.05;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #e2e8f0;
+}
+
+/* 'Y' Build Catalog Modal */
+.tp-catalog-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(7, 10, 22, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 20;
+}
+
+.tp-catalog-panel {
+  width: min(880px, 96%);
+  max-height: 90%;
+  background: #0f172a;
+  border: 2px solid rgba(56, 189, 248, 0.5);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+}
+
+.tp-catalog-header {
+  padding: 14px 18px;
+  background: linear-gradient(90deg, rgba(30, 58, 138, 0.65), rgba(88, 28, 135, 0.55));
+  border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tp-catalog-header h2 {
+  font-size: 1.18rem;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.tp-catalog-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px 8px;
+  background: rgba(15, 23, 42, 0.96);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  flex-wrap: wrap;
+}
+
+.tp-cat-tab {
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.8);
+  color: #cbd5e1;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tp-cat-tab.active {
+  background: linear-gradient(135deg, #38bdf8, #2563eb);
+  border-color: #93c5fd;
+  color: #ffffff;
+}
+
+.tp-catalog-grid {
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+
+.tp-cat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  border: 2px solid rgba(148, 163, 184, 0.22);
+  background: rgba(30, 41, 59, 0.82);
+  color: #f8fafc;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+  text-align: center;
+}
+
+.tp-cat-item:hover {
+  transform: translateY(-2px);
+  border-color: #38bdf8;
+  background: rgba(51, 65, 85, 0.95);
+}
+
+.tp-cat-item.selected {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.18);
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.35);
+}
+
+.tp-cat-swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  border: 2px solid rgba(15, 23, 42, 0.65);
+  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.25);
+}
+
+.tp-cat-name {
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.tp-cat-badge {
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(6, 182, 212, 0.25);
+  color: #67e8f9;
+}
+
+.tp-catalog-footer {
+  padding: 10px 16px;
+  background: rgba(2, 6, 23, 0.65);
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.hidden {
+  display: none !important;
+}

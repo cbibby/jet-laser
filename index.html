@@ -3,35 +3,286 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jet Laser</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <title>Jet Laser &amp; Theme Park Dream Park — Game Arcade</title>
+  <style>
+    :root {
+      --bg-deep: #090d1c;
+      --text-main: #f8fafc;
+      --text-dim: #94a3b8;
+      --gold: #facc15;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 18%, rgba(56, 189, 248, 0.22), transparent 44%),
+        radial-gradient(circle at 80% 18%, rgba(244, 114, 182, 0.22), transparent 44%),
+        radial-gradient(circle at 50% 85%, rgba(250, 204, 21, 0.14), transparent 52%),
+        linear-gradient(180deg, #0b1126 0%, #070a14 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px 32px;
+      overflow-x: hidden;
+    }
+    .hub-wrap {
+      width: min(1060px, 96vw);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+    .hub-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .studio-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: #7dd3fc;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-size: clamp(2rem, 4.4vw, 3.1rem);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      background: linear-gradient(90deg, #38bdf8 0%, #f472b6 50%, #fde047 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hub-subtitle {
+      color: var(--text-dim);
+      font-size: 1rem;
+      font-weight: 500;
+    }
+    .games-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 22px;
+    }
+    .game-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-radius: 22px;
+      overflow: hidden;
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid rgba(148, 163, 184, 0.24);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+    }
+    .game-card:hover { transform: translateY(-6px); }
+    .game-card.jetlaser:hover {
+      border-color: #38bdf8;
+      box-shadow: 0 22px 54px rgba(56, 189, 248, 0.28);
+    }
+    .game-card.themepark:hover {
+      border-color: #facc15;
+      box-shadow: 0 22px 54px rgba(250, 204, 21, 0.28);
+    }
+    .card-banner {
+      position: relative;
+      height: 210px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .jetlaser .card-banner {
+      background: radial-gradient(circle at 30% 25%, #1d4ed8 0%, #311042 52%, #090d1f 100%);
+    }
+    .themepark .card-banner {
+      background: linear-gradient(180deg, #0284c7 0%, #38bdf8 52%, #22c55e 52%, #15803d 100%);
+    }
+    .new-ribbon {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #facc15, #f97316);
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      z-index: 2;
+    }
+    .badge-25 {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+      font-weight: 800;
+      font-size: 0.74rem;
+      z-index: 2;
+    }
+    .card-body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      flex: 1;
+    }
+    .card-title-row { display: flex; align-items: center; gap: 10px; }
+    .card-icon { font-size: 1.7rem; }
+    .card-title { font-size: 1.48rem; font-weight: 900; letter-spacing: 0.02em; }
+    .card-desc { color: #cbd5e1; font-size: 0.93rem; line-height: 1.45; }
+    .feature-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 2px; }
+    .pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+    }
+    .card-actions { margin-top: auto; padding-top: 8px; display: flex; }
+    .play-btn {
+      flex: 1;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+    }
+    .jetlaser .play-btn {
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      color: #ffffff;
+    }
+    .themepark .play-btn {
+      background: linear-gradient(135deg, #fde047, #f97316);
+      color: #0f172a;
+    }
+  </style>
 </head>
 <body>
-  <div id="app-shell">
-    <header id="top-bar" aria-label="Game controls summary">
-      <div class="brand">
-        <span class="brand-bolt">⚡</span>
-        <span class="brand-title">JET LASER</span>
-        <span id="release-version-pill" class="version-pill">v1.1.0</span>
-        <span id="active-pilot-pill" class="pilot-pill hidden">Pilot: —</span>
-      </div>
-
-      <div class="key-hints">
-        <span><kbd>◀</kbd><kbd>▶</kbd> Move</span>
-        <span><kbd>▲</kbd> Jetpack</span>
-        <span><kbd>Space</kbd> Laser</span>
-        <span><kbd>O</kbd> Pilot</span>
-        <span><kbd>R</kbd> Restart</span>
-        <span><kbd>M</kbd> Mute</span>
-      </div>
+  <div class="hub-wrap">
+    <header class="hub-header">
+      <div class="studio-kicker">🎮 Starlight Game Arcade · v2.0.0</div>
+      <h1>CHOOSE YOUR GAME!</h1>
+      <p class="hub-subtitle">Blast across 5 alien planets in <strong>Jet Laser</strong> or build &amp; ride 3D rollercoasters in <strong>Theme Park Dream Park</strong>!</p>
     </header>
 
-    <main id="stage-wrap">
-      <canvas id="game-canvas" width="960" height="540"></canvas>
-      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    <main class="games-grid">
+      <a class="game-card jetlaser" href="./jetlaser.html">
+        <div class="card-banner">
+          <span class="badge-25">5 Planets · 25 Levels</span>
+          <svg viewBox="0 0 420 210" width="100%" height="100%" aria-hidden="true">
+            <circle cx="52" cy="44" r="2.2" fill="#fff" opacity="0.8"/>
+            <circle cx="132" cy="28" r="1.8" fill="#fde047" opacity="0.9"/>
+            <circle cx="310" cy="40" r="2.5" fill="#7dd3fc" opacity="0.9"/>
+            <circle cx="95" cy="118" r="38" fill="#f97316" stroke="#0f172a" stroke-width="4"/>
+            <ellipse cx="95" cy="118" rx="58" ry="12" fill="none" stroke="#fde047" stroke-width="5" transform="rotate(-14 95 118)"/>
+            <circle cx="330" cy="126" r="28" fill="#a855f7" stroke="#0f172a" stroke-width="4"/>
+            <g transform="translate(178, 76)">
+              <rect x="0" y="16" width="14" height="28" rx="6" fill="#64748b" stroke="#0f172a" stroke-width="3.5"/>
+              <polygon points="2,44 7,62 12,44" fill="#fb923c"/>
+              <rect x="12" y="14" width="28" height="32" rx="10" fill="#3b82f6" stroke="#0f172a" stroke-width="3.5"/>
+              <circle cx="26" cy="8" r="15" fill="#e2e8f0" stroke="#0f172a" stroke-width="3.5"/>
+              <rect x="19" y="1" width="17" height="12" rx="6" fill="#38bdf8" stroke="#0f172a" stroke-width="2.5"/>
+              <rect x="44" y="22" width="122" height="9" rx="4.5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/>
+            </g>
+          </svg>
+        </div>
+        <div class="card-body">
+          <div class="card-title-row">
+            <span class="card-icon">⚡</span>
+            <h2 class="card-title">Jet Laser</h2>
+          </div>
+          <p class="card-desc">
+            Blast off across <strong>Planet Zoola, Shelin, Micross, Skyshymy &amp; 10X Planet Doosha!</strong> Dodge Ice Cream Dunkers, Poison Bananas &amp; battle 5 giant bosses!
+          </p>
+          <div class="feature-pills">
+            <span class="pill">🪐 5 Planets</span>
+            <span class="pill">👾 23 Alien Types</span>
+            <span class="pill">👑 5 Boss Fights</span>
+            <span class="pill">🍦 Ice Cream &amp; Lava Buckets</span>
+          </div>
+          <div class="card-actions">
+            <span class="play-btn" style="text-align:center;">⚡ Play Jet Laser</span>
+          </div>
+        </div>
+      </a>
+
+      <a class="game-card themepark" href="./themepark.html">
+        <div class="card-banner">
+          <span class="new-ribbon">✨ NEW 3D GAME!</span>
+          <svg viewBox="0 0 420 210" width="100%" height="100%" aria-hidden="true">
+            <rect x="28" y="24" width="58" height="18" rx="4" fill="#ffffff" opacity="0.92"/>
+            <rect x="42" y="14" width="32" height="14" rx="4" fill="#ffffff" opacity="0.92"/>
+            <rect x="295" y="20" width="66" height="18" rx="4" fill="#ffffff" opacity="0.9"/>
+            <path d="M 18 148 Q 88 148 130 112 Q 162 84 198 112" fill="none" stroke="#ef4444" stroke-width="9" stroke-linecap="round"/>
+            <circle cx="210" cy="86" r="46" fill="none" stroke="#facc15" stroke-width="10"/>
+            <circle cx="210" cy="86" r="46" fill="none" stroke="#0f172a" stroke-width="2" stroke-dasharray="6 6"/>
+            <path d="M 222 130 Q 280 148 335 110 Q 375 84 410 120" fill="none" stroke="#38bdf8" stroke-width="9" stroke-linecap="round"/>
+            <line x1="164" y1="130" x2="164" y2="184" stroke="#cbd5e1" stroke-width="4"/>
+            <line x1="256" y1="130" x2="256" y2="184" stroke="#cbd5e1" stroke-width="4"/>
+            <line x1="335" y1="114" x2="335" y2="184" stroke="#cbd5e1" stroke-width="4"/>
+            <g transform="translate(194, 28)">
+              <rect x="0" y="6" width="32" height="14" rx="5" fill="#ec4899" stroke="#0f172a" stroke-width="3"/>
+              <circle cx="8" cy="21" r="4" fill="#fde047" stroke="#0f172a" stroke-width="2"/>
+              <circle cx="24" cy="21" r="4" fill="#fde047" stroke="#0f172a" stroke-width="2"/>
+            </g>
+            <g transform="translate(52, 126)">
+              <rect x="0" y="18" width="54" height="38" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+              <polygon points="-6,18 27,-4 60,18" fill="#ef4444" stroke="#0f172a" stroke-width="3"/>
+              <rect x="14" y="28" width="26" height="16" fill="#38bdf8" stroke="#0f172a" stroke-width="2.5"/>
+            </g>
+            <g transform="translate(328, 122)">
+              <rect x="14" y="24" width="20" height="24" fill="#16a34a" stroke="#0f172a" stroke-width="3"/>
+              <rect x="20" y="6" width="26" height="18" fill="#22c55e" stroke="#0f172a" stroke-width="3"/>
+              <rect x="14" y="46" width="8" height="14" fill="#15803d" stroke="#0f172a" stroke-width="2.5"/>
+              <rect x="26" y="46" width="8" height="14" fill="#15803d" stroke="#0f172a" stroke-width="2.5"/>
+              <circle cx="34" cy="13" r="2.5" fill="#fde047"/>
+            </g>
+          </svg>
+        </div>
+        <div class="card-body">
+          <div class="card-title-row">
+            <span class="card-icon">🎢</span>
+            <h2 class="card-title">Theme Park Dream Park</h2>
+          </div>
+          <p class="card-desc">
+            Fly around a <strong>3D voxel world</strong> &amp; build your dream rollercoaster park! Snap Loops, Corkscrews, Spirals, Bricks &amp; Shapes, Statues, Huts &amp; <strong>RIDE your Karts!</strong>
+          </p>
+          <div class="feature-pills">
+            <span class="pill">🧱 79 3D Pieces</span>
+            <span class="pill">🎢 25 Track Types</span>
+            <span class="pill">🦖 19 Statues</span>
+            <span class="pill">🏎️ 4 Rideable Karts</span>
+          </div>
+          <div class="card-actions">
+            <span class="play-btn" style="text-align:center;">🎢 Build Your Dream Park!</span>
+          </div>
+        </div>
+      </a>
     </main>
   </div>
-
-  <script type="module" src="./src/main.js"></script>
 </body>
 </html>

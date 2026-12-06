@@ -1,5 +1,7 @@
 // Cleaned-up Cartoon-Style Creature & Prop Renderers
 
+import { drawPilotSprite } from "./pilots.js";
+
 const INK = "#0f172a";
 
 /**
@@ -2462,8 +2464,15 @@ export function drawFrozenIceBlock(
  * Oak-and-steel torsion catapult with spoked wheels and a cushioned launch spoon
  * that rests cocked on the left and whips forward ("💥 FLING!") to hurl pilots across craters!
  */
-export function drawCatapult(ctx, { x, y, w = 108, h = 30, boingTimer = 0, timeSec = 0 }) {
+export function drawCatapult(
+  ctx,
+  { x, y, w = 108, h = 30, boingTimer = 0, flipLeft = false, timeSec = 0 }
+) {
   ctx.save();
+  if (flipLeft) {
+    ctx.translate(x * 2 + w, 0);
+    ctx.scale(-1, 1);
+  }
 
   const groundY = y + h;
   const pivotX = x + w * 0.72;
@@ -2598,6 +2607,10 @@ export function drawCatapult(ctx, { x, y, w = 108, h = 30, boingTimer = 0, timeS
 
   // Action callout when flinging!
   if (boingTimer > 0.08) {
+    if (flipLeft) {
+      ctx.translate(x * 2 + w, 0);
+      ctx.scale(-1, 1);
+    }
     ctx.fillStyle = "#fde047";
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
@@ -3843,6 +3856,4898 @@ export function drawTimeFreezeBubble(ctx, { x, y, w, h, timeLeft = 1.5, timeSec 
   ctx.font = "800 11px -apple-system, BlinkMacSystemFont, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(badgeText, cx, cy - r - 13.5);
+
+  ctx.restore();
+}
+
+/**
+ * Springs up along the west edge (`x = 2090`) as soon as you step onto Snoolo's Boss Arena,
+ * preventing any retreat off the platform until Big Boss Snoolo is defeated!
+ */
+export function drawBossArenaLockBarrier(ctx, { x, bottomY = 440, timeSec = 0 }) {
+  ctx.save();
+  const topY = 8;
+  const beamH = Math.max(40, bottomY - topY);
+  const pulse = 0.72 + 0.28 * Math.sin(timeSec * 11);
+
+  ctx.save();
+  ctx.shadowColor = "rgba(244, 63, 94, 0.85)";
+  ctx.shadowBlur = 16;
+  const beamGrad = ctx.createLinearGradient(x - 8, topY, x + 8, topY);
+  beamGrad.addColorStop(0, "rgba(244, 63, 94, 0.15)");
+  beamGrad.addColorStop(0.5, `rgba(251, 113, 133, ${0.85 * pulse + 0.12})`);
+  beamGrad.addColorStop(1, "rgba(244, 63, 94, 0.15)");
+  ctx.fillStyle = beamGrad;
+  ctx.fillRect(x - 7, topY, 14, beamH);
+
+  // Hot white-gold laser core wire
+  ctx.fillStyle = "#fef08a";
+  ctx.fillRect(x - 2, topY, 4, beamH);
+  ctx.restore();
+
+  // 2. Animated rising energy rings / chevrons along the forcefield
+  ctx.strokeStyle = "#fde047";
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = "round";
+  const step = 46;
+  const scroll = (timeSec * 85) % step;
+  for (let ry = bottomY - 16 - scroll; ry > topY + 18; ry -= step) {
+    ctx.beginPath();
+    ctx.moveTo(x - 7, ry + 5);
+    ctx.lineTo(x, ry - 4);
+    ctx.lineTo(x + 7, ry + 5);
+    ctx.stroke();
+  }
+
+  // 3. Cartoon Emitter Pylon bolted onto the west lip of Snoolo's Boss Arena
+  ctx.fillStyle = "#334155";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(x - 12, bottomY - 18, 24, 18, [6, 6, 2, 2]);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#f43f5e";
+  ctx.beginPath();
+  ctx.arc(x, bottomY - 9, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // 4. Cartoon "🔒 LOCKED!" warning pill so players immediately see there's no turning back!
+  const badgeY = Math.min(265, bottomY - 175);
+  ctx.fillStyle = "rgba(88, 28, 135, 0.94)";
+  ctx.strokeStyle = "#fb7185";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x + 10, badgeY - 12, 118, 22, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fef08a";
+  ctx.font = "800 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("🔒 BOSS LOCK!", x + 69, badgeY + 2.5);
+
+  ctx.restore();
+}
+
+/**
+ * Sleek turquoise-and-gold wind glider with glowing air-cushion hover skirt, twin rear wind-fan
+ */
+export function drawWindSkimmer(
+  ctx,
+  {
+    x,
+    y,
+    w = 108,
+    h = 64,
+    pilotInside = null,
+    driveOffsetX = 0,
+    wheelSpinOffset = null,
+    isDriving = false,
+    showParkingPad = true,
+    bannerText = undefined,
+    timeSec = 0,
+  }
+) {
+  ctx.save();
+
+  if (showParkingPad) {
+    ctx.fillStyle = "#1e293b";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(x - 6, y + h - 5, w + 12, 7, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#22d3ee";
+    for (let sx = x + 4; sx < x + w - 8; sx += 20) {
+      ctx.fillRect(sx, y + h - 4, 11, 3);
+    }
+  }
+
+  const rx = x + driveOffsetX;
+  const spinPhase = (wheelSpinOffset !== null ? wheelSpinOffset * 0.14 : timeSec * 14) + timeSec * 9;
+  const hoverBob = isDriving
+    ? Math.sin(timeSec * 24) * 2.2 - 3.5
+    : Math.sin(timeSec * 4.5) * 2.6 - 2;
+  const hy = y + hoverBob;
+
+  // Swirling cyan wind wake rings behind Rear Turbine when skimming!
+  if (isDriving) {
+    for (let i = 0; i < 3; i++) {
+      const u = ((timeSec * 3.8 + i * 0.33) % 1);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 0.78 * (1 - u));
+      ctx.strokeStyle = i % 2 === 0 ? "#67e8f9" : "#fde047";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(rx - 10 - u * 34, hy + 36, 4 + u * 5, 11 + u * 6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Glowing cyan air-cushion hover rings beneath hull
+  ctx.save();
+  const cushionPulse = 0.65 + 0.35 * Math.sin(timeSec * 10);
+  ctx.fillStyle = `rgba(34, 211, 238, ${0.32 * cushionPulse})`;
+  ctx.beginPath();
+  ctx.ellipse(rx + w * 0.52, y + h - 4, w * 0.44, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#67e8f9";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(rx + w * 0.52, hy + h - 7, w * 0.38, 4.2, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Soft golden wind-beam headlight ahead
+  const beamGrad = ctx.createLinearGradient(rx + w - 8, 0, rx + w + 84, 0);
+  beamGrad.addColorStop(0, "rgba(103, 232, 249, 0.36)");
+  beamGrad.addColorStop(1, "rgba(103, 232, 249, 0)");
+  ctx.fillStyle = beamGrad;
+  ctx.beginPath();
+  ctx.moveTo(rx + w - 8, hy + 34);
+  ctx.lineTo(rx + w + 84, hy + 20);
+  ctx.lineTo(rx + w + 84, hy + 52);
+  ctx.lineTo(rx + w - 8, hy + 42);
+  ctx.closePath();
+  ctx.fill();
+
+  // Rear Twin Wind-Fan Duct & Spinning Rotor Blades
+  ctx.fillStyle = "#0f766e";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(rx + 2, hy + 14, 22, 32, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.save();
+  ctx.translate(rx + 13, hy + 30);
+  ctx.rotate(spinPhase);
+  ctx.fillStyle = "#fde047";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.8;
+  for (let b = 0; b < 3; b++) {
+    ctx.rotate((Math.PI * 2) / 3);
+    ctx.beginPath();
+    ctx.ellipse(0, -6.5, 3.2, 7.5, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Swept Golden Tailfin + Fluttering Wind Pennant!
+  ctx.fillStyle = "#f59e0b";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.3;
+  ctx.beginPath();
+  ctx.moveTo(rx + 10, hy + 18);
+  ctx.lineTo(rx + 2, hy + 3);
+  ctx.lineTo(rx + 22, hy + 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  const pennantWave = Math.sin(timeSec * 16) * 3.5;
+  ctx.fillStyle = "#fb7185";
+  ctx.beginPath();
+  ctx.moveTo(rx + 3, hy + 5);
+  ctx.quadraticCurveTo(rx - 10, hy + 3 + pennantWave, rx - 18, hy + 8 - pennantWave);
+  ctx.lineTo(rx + 3, hy + 10);
+  ctx.closePath();
+  ctx.fill();
+
+  // Pilot seated inside panoramic cockpit (drawn before glass dome!)
+  if (pilotInside) {
+    const px = rx + 54;
+    const py = hy + 32;
+    ctx.fillStyle = pilotInside.suitPrimary;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.roundRect(px - 8, py - 9, 16, 15, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Helmet
+    ctx.beginPath();
+    ctx.arc(px + 1, py - 16, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = pilotInside.visorColor;
+    ctx.beginPath();
+    ctx.roundRect(px + 1, py - 20, 9.5, 6.5, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cheerful waving hand!
+    const waveAng = Math.sin(timeSec * 14) * 0.45 - 0.8;
+    ctx.save();
+    ctx.translate(px - 5, py - 7);
+    ctx.rotate(waveAng);
+    ctx.fillStyle = pilotInside.suitPrimary;
+    ctx.beginPath();
+    ctx.roundRect(-2.5, -11, 5, 11, 2.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Translucent Bubble Wind Canopy
+  ctx.fillStyle = "rgba(186, 230, 253, 0.48)";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.3;
+  ctx.beginPath();
+  ctx.moveTo(rx + 32, hy + 31);
+  ctx.quadraticCurveTo(rx + 56, hy + 2, rx + 82, hy + 31);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Canopy gloss arc
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(rx + 56, hy + 28, 17, Math.PI * 1.15, Math.PI * 1.68);
+  ctx.stroke();
+
+  // Padded Dark Hover Skirt at Base
+  ctx.fillStyle = "#1e293b";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(rx + 12, hy + 43, w - 18, 11, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Main Aerodynamic Skimmer Hull
+  const hullGrad = ctx.createLinearGradient(rx, hy + 26, rx, hy + 46);
+  hullGrad.addColorStop(0, "#2dd4bf");
+  hullGrad.addColorStop(0.55, "#0891b2");
+  hullGrad.addColorStop(1, "#0e7490");
+  ctx.fillStyle = hullGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(rx + 14, hy + 29);
+  ctx.lineTo(rx + 84, hy + 29);
+  ctx.quadraticCurveTo(rx + w + 2, hy + 35, rx + w - 4, hy + 44);
+  ctx.lineTo(rx + 12, hy + 44);
+  ctx.quadraticCurveTo(rx + 6, hy + 36, rx + 14, hy + 29);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Racing Gold Wind-Stripe along Hull
+  ctx.fillStyle = "#facc15";
+  ctx.beginPath();
+  ctx.moveTo(rx + 22, hy + 35);
+  ctx.lineTo(rx + w - 12, hy + 35);
+  ctx.lineTo(rx + w - 18, hy + 39);
+  ctx.lineTo(rx + 19, hy + 39);
+  ctx.closePath();
+  ctx.fill();
+
+  // Floating Goal / Arrival Banner Pill above Wind Skimmer
+  const label =
+    bannerText !== undefined
+      ? bannerText
+      : !pilotInside
+        ? "🛸 WIND SKIMMER!"
+        : null;
+  if (label) {
+    ctx.font = "800 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    const tw = ctx.measureText(label).width + 20;
+    const bx = rx + w / 2 - tw / 2;
+    const by = hy - 22;
+    ctx.fillStyle = "rgba(8, 47, 73, 0.92)";
+    ctx.strokeStyle = "#22d3ee";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, tw, 21, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fef08a";
+    ctx.textAlign = "center";
+    ctx.fillText(label, rx + w / 2, by + 14.5);
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Aquamarine cyclone gem orbited by animated white-cyan wind ribbons!
+ */
+export function drawGaleCrystal(ctx, { x, y, w = 26, h = 26, timeSec = 0 }) {
+  ctx.save();
+  const bob = Math.sin(timeSec * 5.4 + x * 0.03) * 3.5;
+  const cx = x + w / 2;
+  const cy = y + h / 2 + bob;
+
+  // Soft sky-cyan aura
+  ctx.fillStyle = "rgba(103, 232, 249, 0.28)";
+  ctx.beginPath();
+  ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Two orbiting wind swirl arcs
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(timeSec * 4.2);
+  ctx.strokeStyle = "#a5f3fc";
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 2; i++) {
+    ctx.rotate(Math.PI);
+    ctx.beginPath();
+    ctx.arc(0, 0, 12.5, 0.2, 1.9);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Faceted Emerald-Cyan Gale Gem Core
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(Math.sin(timeSec * 3.2) * 0.18);
+  const gemGrad = ctx.createLinearGradient(-8, -11, 8, 11);
+  gemGrad.addColorStop(0, "#ecfeff");
+  gemGrad.addColorStop(0.45, "#22d3ee");
+  gemGrad.addColorStop(1, "#0d9488");
+  ctx.fillStyle = gemGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(0, -11);
+  ctx.lineTo(9.5, -2);
+  ctx.lineTo(5.5, 10.5);
+  ctx.lineTo(-5.5, 10.5);
+  ctx.lineTo(-9.5, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Inner shine facet
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.moveTo(-2, -7);
+  ctx.lineTo(3, -2);
+  ctx.lineTo(-1, 2);
+  ctx.lineTo(-5, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+/**
+ * Supports `dir: "up"` (vertical sky updraft vent) and `dir: "right" | "left"` (horizontal slipstream booster).
+ */
+export function drawWindTunnel(ctx, { x, y, w, h, dir = "up", timeSec = 0 }) {
+  ctx.save();
+
+  if (dir === "up") {
+    // 1. Translucent rising cyan-mint wind column
+    const colGrad = ctx.createLinearGradient(0, y + h, 0, y);
+    colGrad.addColorStop(0, "rgba(45, 212, 191, 0.34)");
+    colGrad.addColorStop(0.65, "rgba(103, 232, 249, 0.20)");
+    colGrad.addColorStop(1, "rgba(186, 230, 253, 0.03)");
+    ctx.fillStyle = colGrad;
+    ctx.fillRect(x + 4, y, w - 8, h);
+
+    // 2. Animated rising wind ribbons & upward chevrons
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h - 12);
+    ctx.clip();
+
+    const step = 48;
+    const offset = (timeSec * 125) % step;
+    ctx.strokeStyle = "rgba(224, 242, 254, 0.8)";
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    for (let cy = y + h - 12 - offset; cy > y - 24; cy -= step) {
+      const sway = Math.sin(cy * 0.04 + timeSec * 5) * 6;
+      const midX = x + w / 2 + sway;
+      ctx.beginPath();
+      ctx.moveTo(midX - 11, cy + 7);
+      ctx.lineTo(midX, cy - 4);
+      ctx.lineTo(midX + 11, cy + 7);
+      ctx.stroke();
+    }
+
+    // Side spiral streamlines
+    ctx.strokeStyle = "rgba(103, 232, 249, 0.55)";
+    ctx.lineWidth = 1.8;
+    [-0.26, 0.26].forEach((side, idx) => {
+      ctx.beginPath();
+      for (let sy = y + h - 14; sy >= y; sy -= 14) {
+        const sx = x + w * (0.5 + side) + Math.sin(sy * 0.05 + timeSec * 8 + idx * 2) * 5;
+        if (sy === y + h - 14) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // 3. Cartoon Turbine Air-Vent Base Nozzle
+    const baseY = y + h - 16;
+    ctx.fillStyle = "#0f766e";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(x, baseY, w, 16, [6, 6, 3, 3]);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fde047";
+    for (let gx = x + 10; gx < x + w - 10; gx += 14) {
+      ctx.fillRect(gx, baseY + 4, 6, 8);
+    }
+
+    ctx.fillStyle = "#ecfeff";
+    ctx.font = "800 10px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("💨 UPDRAFT", x + w / 2, baseY - 5);
+  } else {
+    const sign = dir === "left" ? -1 : 1;
+    const grad = ctx.createLinearGradient(
+      sign > 0 ? x : x + w,
+      0,
+      sign > 0 ? x + w : x,
+      0
+    );
+    grad.addColorStop(0, "rgba(34, 211, 238, 0.36)");
+    grad.addColorStop(0.7, "rgba(45, 212, 191, 0.20)");
+    grad.addColorStop(1, "rgba(186, 230, 253, 0.04)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(x, y + 4, w, h - 8, 18);
+    ctx.fill();
+
+    // Animated horizontal slipstream chevrons
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    const step = 52;
+    const travel = (timeSec * 165) % step;
+    ctx.strokeStyle = "#fef08a";
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    for (let k = -step; k < w + step; k += step) {
+      const cx = sign > 0 ? x + k + travel : x + w - k - travel;
+      const cy = y + h / 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - sign * 8, cy - 11);
+      ctx.lineTo(cx + sign * 5, cy);
+      ctx.lineTo(cx - sign * 8, cy + 11);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Brass-and-Teal Aero Booster Ring at Entrance
+    const ringX = sign > 0 ? x + 8 : x + w - 8;
+    ctx.fillStyle = "#f59e0b";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(ringX, y + h / 2, 9, h * 0.48, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#67e8f9";
+    ctx.beginPath();
+    ctx.ellipse(ringX, y + h / 2, 4.5, h * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#fef08a";
+    ctx.font = "800 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(sign > 0 ? "💨 GALE BOOST >>" : "<< GALE BOOST 💨", x + w / 2, y - 4);
+  }
+
+  ctx.restore();
+}
+
+/**
+ */
+export function drawCloudPlatform(ctx, { x, y, w = 140, h = 28, dx = 0, timeSec = 0 }) {
+  ctx.save();
+  const bob = Math.sin(timeSec * 3.8 + x * 0.02) * 1.8;
+  const cy = y + bob;
+
+  // Trailing wind mist puffs
+  const trailDir = dx >= 0 ? -1 : 1;
+  ctx.fillStyle = "rgba(224, 242, 254, 0.55)";
+  for (let i = 1; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.arc(
+      trailDir < 0 ? x - i * 10 : x + w + i * 10,
+      cy + h * 0.55 + Math.sin(timeSec * 6 + i) * 2,
+      5.5 - i * 1.2,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  }
+
+  // Soft sky-blue cloud belly shadow + fluffy white-cyan top puffs
+  const cloudGrad = ctx.createLinearGradient(0, cy - 8, 0, cy + h + 4);
+  cloudGrad.addColorStop(0, "#ffffff");
+  cloudGrad.addColorStop(0.62, "#e0f2fe");
+  cloudGrad.addColorStop(1, "#7dd3fc");
+  ctx.fillStyle = cloudGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+
+  ctx.beginPath();
+  ctx.roundRect(x + 4, cy + 4, w - 8, h - 4, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  const puffCount = Math.max(3, Math.round(w / 34));
+  for (let i = 0; i < puffCount; i++) {
+    const px = x + 18 + (i * (w - 36)) / Math.max(1, puffCount - 1);
+    const pr = i === Math.floor(puffCount / 2) ? 16 : 13;
+    ctx.fillStyle = cloudGrad;
+    ctx.beginPath();
+    ctx.arc(px, cy + 8, pr, Math.PI * 0.95, Math.PI * 2.05);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Fill seam inside cloud body so puffs blend into one smooth cartoon cloud!
+  ctx.fillStyle = cloudGrad;
+  ctx.beginPath();
+  ctx.roundRect(x + 7, cy + 5, w - 14, h - 8, 9);
+  ctx.fill();
+
+  // Cute cheerful cloud eyes & rosy breeze cheeks in center!
+  const midX = x + w / 2;
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(midX - 8, cy + 13, 2.2, 0, Math.PI * 2);
+  ctx.arc(midX + 8, cy + 13, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(midX, cy + 14.5, 4, 0.15, Math.PI - 0.15);
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(244, 114, 182, 0.55)";
+  ctx.beginPath();
+  ctx.ellipse(midX - 13, cy + 15.5, 3.5, 2, 0, 0, Math.PI * 2);
+  ctx.ellipse(midX + 13, cy + 15.5, 3.5, 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/**
+ */
+export function drawStormCloudPit(
+  ctx,
+  { x, y, w, h, isRumbling = false, isErupting = false, eruptHeight = 0, timeSec = 0 }
+) {
+  ctx.save();
+
+  if (isErupting && eruptHeight > 6) {
+    const topY = y - eruptHeight;
+    const boltCols =
+      w > 220
+        ? [x + w * 0.25, x + w * 0.5, x + w * 0.75]
+        : w > 145
+          ? [x + w * 0.34, x + w * 0.66]
+          : [x + w * 0.5];
+
+    // Electric sky-glow column behind bolts
+    const colGrad = ctx.createLinearGradient(0, topY, 0, y + 14);
+    colGrad.addColorStop(0, "rgba(254, 240, 138, 0.28)");
+    colGrad.addColorStop(0.5, "rgba(56, 189, 248, 0.34)");
+    colGrad.addColorStop(1, "rgba(168, 85, 247, 0.42)");
+    ctx.fillStyle = colGrad;
+    ctx.beginPath();
+    ctx.roundRect(x + 8, topY, Math.max(18, w - 16), eruptHeight + 14, [14, 14, 0, 0]);
+    ctx.fill();
+
+    boltCols.forEach((bx, bIdx) => {
+      const segs = 6;
+      const pts = [];
+      for (let s = 0; s <= segs; s++) {
+        const u = s / segs;
+        const py = y + 10 - u * (eruptHeight + 10);
+        const zig =
+          s === 0 || s === segs
+            ? 0
+            : (s % 2 === 0 ? -1 : 1) * (10 + Math.sin(timeSec * 42 + bIdx * 2 + s) * 4);
+        pts.push([bx + zig, py]);
+      }
+
+      // Bold cartoon dark outline -> bright golden bolt -> white hot core
+      [
+        [INK, 11],
+        ["#38bdf8", 7.5],
+        ["#fde047", 4.6],
+        ["#ffffff", 2.0],
+      ].forEach(([col, lw]) => {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        pts.forEach(([px, py], idx) => {
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      });
+
+      // Crackling side-fork branches shooting upward!
+      const midPt = pts[3];
+      const forkDir = bIdx % 2 === 0 ? 1 : -1;
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(midPt[0], midPt[1]);
+      ctx.lineTo(midPt[0] + forkDir * 15, midPt[1] - 16);
+      ctx.lineTo(midPt[0] + forkDir * 22, midPt[1] - 28);
+      ctx.stroke();
+    });
+
+    // Cartoon ⚡ ZAP! callout at apex!
+    ctx.font = "900 14px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "center";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = "#fef08a";
+    ctx.strokeText("⚡ ZAP!", x + w / 2, topY - 8);
+    ctx.fillText("⚡ ZAP!", x + w / 2, topY - 8);
+  } else if (isRumbling) {
+    // Pre-strike crackling thunderhead alert!
+    const jitter = Math.sin(timeSec * 46) * 3;
+    ctx.fillStyle = "#fef08a";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.font = "800 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "center";
+    ctx.strokeText("⚡ LIGHTNING!", x + w / 2 + jitter, y - 10);
+    ctx.fillText("⚡ LIGHTNING!", x + w / 2 + jitter, y - 10);
+  }
+
+  // 2. Deep electric storm glow beneath clouds
+  const glowGrad = ctx.createLinearGradient(0, y - 14, 0, y + h);
+  glowGrad.addColorStop(0, "rgba(56, 189, 248, 0)");
+  glowGrad.addColorStop(0.5, isErupting || isRumbling ? "rgba(88, 28, 135, 0.92)" : "rgba(30, 27, 75, 0.85)");
+  glowGrad.addColorStop(1, "#0f172a");
+  ctx.fillStyle = glowGrad;
+  ctx.fillRect(x, y - 12, w, h + 12);
+
+  // Rolling dark-indigo thunderhead cloud puffs
+  const flash = isErupting || (isRumbling && Math.sin(timeSec * 32) > 0) || Math.sin(timeSec * 11 + x * 0.05) > 0.72;
+  ctx.fillStyle = isErupting ? "#fde047" : flash ? "#475569" : "#1e293b";
+  ctx.strokeStyle = isErupting || isRumbling ? "#fef08a" : "#38bdf8";
+  ctx.lineWidth = 2;
+  for (let cx = x + 14; cx < x + w - 6; cx += 26) {
+    const wave = Math.sin(timeSec * (isRumbling ? 18 : 5.5) + cx * 0.08) * (isRumbling ? 4.5 : 3);
+    ctx.beginPath();
+    ctx.arc(cx, y + 12 + wave, 15, Math.PI * 0.9, Math.PI * 2.1);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = isErupting ? "#312e81" : flash ? "#334155" : "#1e293b";
+  ctx.fillRect(x, y + 12, w, h - 12);
+
+  // Cartoon yellow-cyan lightning arcs dancing across cloud tops!
+  ctx.strokeStyle = isErupting || isRumbling || flash ? "#fef08a" : "#38bdf8";
+  ctx.lineWidth = 2.4;
+  for (let lx = x + 22; lx < x + w - 18; lx += 48) {
+    const jig = Math.sin(timeSec * 26 + lx) * 4.5;
+    ctx.beginPath();
+    ctx.moveTo(lx, y + 1);
+    ctx.lineTo(lx + 6 + jig, y + 10);
+    ctx.lineTo(lx - 2, y + 14);
+    ctx.lineTo(lx + 7, y + 23);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/**
+ */
+export function drawMiniTornado(ctx, { x, y, w = 52, h = 76, timeSec = 0 }) {
+  ctx.save();
+  const cx = x + w / 2;
+  const bottomY = y + h;
+
+  // Stacked whirling funnel rings from narrow tail at bottom to wide mouth at top!
+  const rings = 7;
+  for (let i = 0; i < rings; i++) {
+    const u = i / (rings - 1); // 0 = bottom tail, 1 = wide top
+    const ry = bottomY - 6 - u * (h - 14);
+    const rw = 7 + u * (w * 0.46);
+    const sway = Math.sin(timeSec * 14 + i * 0.9) * (4.5 * (1 - u * 0.45));
+
+    ctx.fillStyle = i % 2 === 0 ? "rgba(186, 230, 253, 0.86)" : "rgba(103, 232, 249, 0.78)";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.ellipse(cx + sway, ry, rw, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Expressive fierce cyclone eyes near top of funnel!
+  const headSway = Math.sin(timeSec * 14 + 5) * 2.5;
+  const eyeY = y + 20;
+  ctx.fillStyle = "#fef08a";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.9;
+  [-7, 7].forEach((ox, idx) => {
+    ctx.beginPath();
+    ctx.ellipse(cx + headSway + ox, eyeY, 4.5, 5.2, idx === 0 ? 0.2 : -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(cx + headSway + ox, eyeY + 0.5, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fef08a";
+  });
+
+  // Orbiting wind debris specks
+  ctx.fillStyle = "#facc15";
+  for (let s = 0; s < 3; s++) {
+    const ang = timeSec * 10 + s * 2.1;
+    const sx = cx + Math.cos(ang) * (w * 0.48);
+    const sy = y + 18 + s * 18 + Math.sin(ang * 2) * 3;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/**
+ */
+export function drawGustPuffAlien(ctx, { x, y, w = 48, h = 46, facing = -1, timeSec = 0, hurtFlash = false }) {
+  ctx.save();
+  const bob = Math.sin(timeSec * 7 + x * 0.04) * 3;
+  const cx = x + w / 2;
+  const cy = y + h / 2 + bob;
+
+  // Little wind puff rings blown ahead of cheeks!
+  const puffPhase = (timeSec * 3.2) % 1;
+  ctx.strokeStyle = "rgba(165, 243, 252, 0.75)";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(cx + facing * (18 + puffPhase * 12), cy + 4, 3 + puffPhase * 3.5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Fluffy storm-cloud puffball body
+  ctx.fillStyle = hurtFlash ? "#ffffff" : "#38bdf8";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  [
+    [-12, 3, 11],
+    [12, 3, 11],
+    [-8, -8, 11],
+    [8, -8, 11],
+    [0, -11, 12],
+    [0, 5, 13],
+  ].forEach(([ox, oy, r]) => {
+    ctx.beginPath();
+    ctx.arc(cx + ox, cy + oy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+  ctx.beginPath();
+  ctx.arc(cx, cy - 1, 14.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Golden lightning-tuft horn on crown
+  ctx.fillStyle = "#fde047";
+  ctx.beginPath();
+  ctx.moveTo(cx - 3, cy - 18);
+  ctx.lineTo(cx + 4, cy - 28);
+  ctx.lineTo(cx + 1, cy - 21);
+  ctx.lineTo(cx + 7, cy - 23);
+  ctx.lineTo(cx + 2, cy - 15);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Mischievous eyes + puffed-out wind-blowing cheeks!
+  ctx.fillStyle = "#ffffff";
+  [-6, 6].forEach((ox) => {
+    ctx.beginPath();
+    ctx.arc(cx + ox + facing * 2, cy - 4, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(cx + ox + facing * 3, cy - 4, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+  });
+
+  // Puffed cheeks
+  ctx.fillStyle = "#bae6fd";
+  ctx.beginPath();
+  ctx.arc(cx + facing * 8, cy + 5, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/**
+ */
+export function drawAeroSpinnerAlien(ctx, { x, y, w = 52, h = 48, facing = -1, timeSec = 0, hurtFlash = false }) {
+  ctx.save();
+  const cx = x + w / 2;
+  const cy = y + h / 2 + 4;
+
+  // Spinning twin helicopter rotor blades on top!
+  const bladeSpan = 10 + Math.abs(Math.sin(timeSec * 32)) * 15;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 12);
+  ctx.lineTo(cx, cy - 21);
+  ctx.stroke();
+
+  ctx.fillStyle = "#fde047";
+  ctx.beginPath();
+  ctx.ellipse(cx - bladeSpan * 0.55, cy - 22, bladeSpan * 0.55, 3.6, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx + bladeSpan * 0.55, cy - 22, bladeSpan * 0.55, 3.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Emerald-teal round gyro pod body
+  const bodyGrad = ctx.createLinearGradient(0, cy - 14, 0, cy + 16);
+  bodyGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#34d399");
+  bodyGrad.addColorStop(1, hurtFlash ? "#e2e8f0" : "#0f766e");
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 18, 15, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Big cartoon pilot goggles!
+  [-6.5, 6.5].forEach((ox) => {
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath();
+    ctx.arc(cx + ox + facing * 2, cy - 2, 6.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ecfeff";
+    ctx.beginPath();
+    ctx.arc(cx + ox + facing * 2.5, cy - 2, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(cx + ox + facing * 3.2, cy - 2, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Little dangling landing skids
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 11, cy + 16);
+  ctx.lineTo(cx + 11, cy + 16);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/**
+ */
+export function drawThunderGliderAlien(ctx, { x, y, w = 62, h = 50, facing = -1, timeSec = 0, hurtFlash = false }) {
+  ctx.save();
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const flap = Math.sin(timeSec * 11 + x * 0.03) * 6;
+
+  // Swept electric-indigo & cyan storm-kite wings
+  const wingGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+  wingGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#38bdf8");
+  wingGrad.addColorStop(0.55, hurtFlash ? "#e2e8f0" : "#6366f1");
+  wingGrad.addColorStop(1, "#312e81");
+  ctx.fillStyle = wingGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 14);
+  ctx.quadraticCurveTo(cx + 18, cy - 8, x + w - 2, cy - 2 + flap);
+  ctx.lineTo(cx + 12, cy + 10);
+  ctx.lineTo(cx, cy + 20);
+  ctx.lineTo(cx - 12, cy + 10);
+  ctx.lineTo(x + 2, cy - 2 + flap);
+  ctx.quadraticCurveTo(cx - 18, cy - 8, cx, cy - 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Crackling yellow lightning nodes on wingtips
+  ctx.fillStyle = "#fde047";
+  [x + 4, x + w - 4].forEach((wx) => {
+    ctx.beginPath();
+    ctx.arc(wx, cy - 2 + flap, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Glowing electric-yellow visor eyes & storm blaster core
+  ctx.fillStyle = "#fef08a";
+  [-6, 6].forEach((ox) => {
+    ctx.beginPath();
+    ctx.ellipse(cx + ox + facing * 1.5, cy - 2, 4.2, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  ctx.fillStyle = "#22d3ee";
+  ctx.beginPath();
+  ctx.arc(cx, cy + 9, 4.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/**
+ * - 8 whipping curly tentacles streaming behind its triangular storm-body
+ * - Triple-nested glowing Triangle Core right in the center
+ * - 7 expressive eyeballs (3 big corner eyes + 4 outer web-strut satellite eyes) all tracking the Pilot!
+ */
+export function drawTornadexBoss(
+  ctx,
+  {
+    x,
+    y,
+    w = 186,
+    h = 172,
+    facing = -1,
+    aimAngle = null,
+    galeDir = -1,
+    aiCallout = null,
+    timeSec = 0,
+    hurtFlash = false,
+    jumpState = "PATROL",
+  }
+) {
+  ctx.save();
+  const dir = facing >= 0 ? 1 : -1;
+  const cx = x + w / 2;
+  const crouchSquash = jumpState === "CROUCH" ? 10 : 0;
+  const cy = y + h / 2 + 6 + crouchSquash * 0.4;
+
+  const pt = (lx, ly) => [cx + dir * lx, cy + ly * (jumpState === "CROUCH" ? 0.9 : 1)];
+
+  // 1. 8 Wavy Curling Storm Tentacles streaming from the rear base of the triangle!
+  const tentacleColors = ["#22d3ee", "#a855f7", "#38bdf8", "#c084fc"];
+  for (let t = 0; t < 8; t++) {
+    const u = t / 7; // 0 = top-rear, 1 = bottom-rear
+    const baseLx = -44;
+    const baseLy = -48 + u * 96;
+    const wave1 = Math.sin(timeSec * 9.5 + t * 0.9) * 10;
+    const wave2 = Math.cos(timeSec * 8.2 + t * 1.1) * 13;
+    const curlY = (t < 4 ? -1 : 1) * 9;
+    const [bx, by] = pt(baseLx, baseLy);
+    const [c1x, c1y] = pt(baseLx - 22, baseLy + wave1 * 0.55);
+    const [c2x, c2y] = pt(baseLx - 38, baseLy + wave2);
+    const [tx, ty] = pt(baseLx - 48, baseLy + wave1 + curlY);
+
+    ctx.lineCap = "round";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 8.5;
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.bezierCurveTo(c1x, c1y, c2x, c2y, tx, ty);
+    ctx.stroke();
+
+    ctx.strokeStyle = hurtFlash ? "#ffffff" : tentacleColors[t % tentacleColors.length];
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.bezierCurveTo(c1x, c1y, c2x, c2y, tx, ty);
+    ctx.stroke();
+  }
+
+  // 3 main triangle corner eyes + 4 outer satellite web eyes = 7 eyes!
+  const topBack = pt(-42, -54);
+  const botBack = pt(-42, 54);
+  const frontNose = pt(58, 0);
+  const satUpper1 = pt(-2, -74);
+  const satUpper2 = pt(44, -50);
+  const satLower1 = pt(-2, 72);
+  const satLower2 = pt(44, 48);
+  const coreRearTop = pt(-12, -22);
+  const coreRearBot = pt(-12, 22);
+  const coreFrontTip = pt(24, 0);
+
+  // 2. Outer Web-Wing Membrane & Strut Constellation (connecting main triangle to the 4 outer satellite eyes!)
+  ctx.fillStyle = hurtFlash ? "rgba(255,255,255,0.85)" : "rgba(56, 189, 248, 0.24)";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.8;
+  // Upper web wing
+  ctx.beginPath();
+  ctx.moveTo(topBack[0], topBack[1]);
+  ctx.lineTo(satUpper1[0], satUpper1[1]);
+  ctx.lineTo(satUpper2[0], satUpper2[1]);
+  ctx.lineTo(frontNose[0], frontNose[1]);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Lower web wing
+  ctx.beginPath();
+  ctx.moveTo(botBack[0], botBack[1]);
+  ctx.lineTo(satLower1[0], satLower1[1]);
+  ctx.lineTo(satLower2[0], satLower2[1]);
+  ctx.lineTo(frontNose[0], frontNose[1]);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  const midUpperHull = pt(4, -30);
+  const midUpperHull2 = pt(30, -16);
+  const midLowerHull = pt(4, 30);
+  const midLowerHull2 = pt(30, 16);
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 2.4;
+  [
+    [midUpperHull, satUpper1],
+    [midUpperHull2, satUpper2],
+    [midLowerHull, satLower1],
+    [midLowerHull2, satLower2],
+  ].forEach(([a, b]) => {
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.stroke();
+  });
+
+  // 3. Main Giant Triangular Storm Hull!
+  const hullGrad = ctx.createLinearGradient(x + 24, y + 18, x + w - 24, y + h - 18);
+  hullGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#6366f1");
+  hullGrad.addColorStop(0.55, hurtFlash ? "#e2e8f0" : "#1e3a8a");
+  hullGrad.addColorStop(1, hurtFlash ? "#cbd5e1" : "#0ea5e9");
+  ctx.fillStyle = hullGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3.4;
+  ctx.beginPath();
+  ctx.moveTo(topBack[0], topBack[1]);
+  ctx.quadraticCurveTo(pt(14, -36)[0], pt(14, -36)[1], frontNose[0], frontNose[1]);
+  ctx.quadraticCurveTo(pt(14, 36)[0], pt(14, 36)[1], botBack[0], botBack[1]);
+  ctx.quadraticCurveTo(pt(-50, 0)[0], pt(-50, 0)[1], topBack[0], topBack[1]);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Internal geometric power lines radiating from the central Triangle Core to the 3 main corner eyes!
+  [
+    [coreRearTop, topBack],
+    [coreRearBot, botBack],
+    [coreFrontTip, frontNose],
+  ].forEach(([a, b]) => {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.stroke();
+  });
+
+  // 4. Triple-Nested Glowing Storm Triangle Core right in the center!
+  [
+    [1.0, "#fde047", INK, 2.8],
+    [0.66, "#22d3ee", INK, 2.2],
+    [0.36, "#ffffff", "#0284c7", 1.6],
+  ].forEach(([scale, fillCol, strokeCol, lw]) => {
+    const p1 = pt(-12 * scale + 2 * (1 - scale), -23 * scale);
+    const p2 = pt(25 * scale + 2 * (1 - scale), 0);
+    const p3 = pt(-12 * scale + 2 * (1 - scale), 23 * scale);
+    ctx.fillStyle = hurtFlash ? "#ffffff" : fillCol;
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(p1[0], p1[1]);
+    ctx.lineTo(p2[0], p2[1]);
+    ctx.lineTo(p3[0], p3[1]);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // 5. All 7 Expressive Cartoon Eyeball Nodes (tracking the Pilot in real time!)
+  const lookDx = aimAngle !== null ? Math.cos(aimAngle) : dir;
+  const lookDy = aimAngle !== null ? Math.sin(aimAngle) : 0;
+  const eyes = [
+    { pos: topBack, r: 19, iris: "#7c3aed" },
+    { pos: botBack, r: 16, iris: "#0284c7" },
+    { pos: frontNose, r: 15.5, iris: "#e11d48" },
+    { pos: satUpper1, r: 10.5, iris: "#0d9488" },
+    { pos: satUpper2, r: 10, iris: "#7c3aed" },
+    { pos: satLower1, r: 10.5, iris: "#0284c7" },
+    { pos: satLower2, r: 10, iris: "#d97706" },
+  ];
+
+  eyes.forEach(({ pos: [ex, ey], r, iris }) => {
+    ctx.fillStyle = hurtFlash ? "#fef08a" : "#ffffff";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = r > 14 ? 2.8 : 2.2;
+    ctx.beginPath();
+    ctx.arc(ex, ey, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    const offX = lookDx * (r * 0.28);
+    const offY = lookDy * (r * 0.28);
+    ctx.fillStyle = iris;
+    ctx.beginPath();
+    ctx.arc(ex + offX, ey + offY, r * 0.52, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(ex + offX * 1.15, ey + offY * 1.15, r * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(ex + offX - r * 0.14, ey + offY - r * 0.16, Math.max(1.6, r * 0.14), 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 6. Dynamic Boss Action Callout Pill (`🌪️ GALE WEST!`, `🦘 LASER DODGE!`, `🎯 LOCK-ON!`)
+  const badge = aiCallout || (galeDir < 0 ? "🌬️ << GALE WEST" : "🌬️ GALE EAST >>");
+  ctx.font = "800 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
+  const tw = ctx.measureText(badge).width + 20;
+  ctx.fillStyle = "rgba(8, 47, 73, 0.94)";
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cx - tw / 2, y - 22, tw, 21, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fef08a";
+  ctx.textAlign = "center";
+  ctx.fillText(badge, cx, y - 7.5);
+
+  ctx.restore();
+}
+
+/**
+ */
+export function drawSlipperyIceSheen(ctx, { x, y, w, h, timeSec = 0 }) {
+  if (w < 24) return;
+  ctx.save();
+
+  // 1. Translucent glassy cyan-white ice glaze cap along top surface
+  const iceCapH = Math.min(8, Math.max(5, h * 0.32));
+  const capGrad = ctx.createLinearGradient(0, y - 1, 0, y + iceCapH);
+  capGrad.addColorStop(0, "rgba(255, 255, 255, 0.92)");
+  capGrad.addColorStop(0.55, "rgba(186, 230, 253, 0.85)");
+  capGrad.addColorStop(1, "rgba(56, 189, 248, 0.55)");
+  ctx.fillStyle = capGrad;
+  ctx.beginPath();
+  ctx.roundRect(x, y - 1, w, iceCapH, [4, 4, 2, 2]);
+  ctx.fill();
+
+  // Crisp top frost highlight line
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x + 3, y + 0.5);
+  ctx.lineTo(x + w - 3, y + 0.5);
+  ctx.stroke();
+
+  // 2. Shimmering diagonal cartoon specular shine streaks across the ice!
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x + 2, y - 1, w - 4, Math.min(h, 16));
+  ctx.clip();
+  const drift = (timeSec * 22) % 64;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.52)";
+  for (let sx = x - 48 + drift; sx < x + w + 24; sx += 64) {
+    ctx.beginPath();
+    ctx.moveTo(sx, y - 1);
+    ctx.lineTo(sx + 14, y - 1);
+    ctx.lineTo(sx + 5, y + 12);
+    ctx.lineTo(sx - 9, y + 12);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // 3. Cute cartoon mini-icicles hanging from the frosty rim!
+  if (h >= 18) {
+    const step = 38;
+    for (let ix = x + 16; ix < x + w - 14; ix += step) {
+      const idx = Math.round((ix - x) / step);
+      const icicleLen = idx % 2 === 0 ? 9 : 6;
+      ctx.fillStyle = "#e0f2fe";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(ix - 4, y + iceCapH - 1);
+      ctx.lineTo(ix, y + iceCapH + icicleLen);
+      ctx.lineTo(ix + 4, y + iceCapH - 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
+/**
+ */
+export function drawPilotIceSlideTrail(ctx, { x, y, w, h, vx = 0, isCoasting = false, timeSec = 0 }) {
+  if (Math.abs(vx) < 26) return;
+  const dir = vx >= 0 ? 1 : -1;
+  const intensity = Math.min(1, Math.abs(vx) / 260);
+  const footX = dir > 0 ? x + 4 : x + w - 4;
+  const footY = y + h - 2;
+
+  ctx.save();
+  ctx.globalAlpha = (isCoasting ? 0.9 : 0.58) * intensity;
+
+  // Twin icy speed ribbons skimming along the floor behind the boots
+  ctx.strokeStyle = "#e0f2fe";
+  ctx.lineWidth = isCoasting ? 2.6 : 1.8;
+  ctx.lineCap = "round";
+  const len1 = (isCoasting ? 26 : 15) * intensity + Math.sin(timeSec * 28) * 3;
+  const len2 = (isCoasting ? 18 : 10) * intensity + Math.cos(timeSec * 24) * 2;
+
+  ctx.beginPath();
+  ctx.moveTo(footX, footY);
+  ctx.lineTo(footX - dir * len1, footY);
+  ctx.moveTo(footX - dir * 3, footY - 4);
+  ctx.lineTo(footX - dir * (3 + len2), footY - 5);
+  ctx.stroke();
+
+  // Tiny sparkling cartoon snow-crystal puff when coasting!
+  if (isCoasting) {
+    const px = footX - dir * (10 + ((timeSec * 65) % 14));
+    const py = footY - 3 - Math.abs(Math.sin(timeSec * 22)) * 5;
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Cartoon ice-skating accordion-bellows storm creature with twin crystal ice horns,
+ * frost-goggle eyes, flared golden wind-trumpet snout & curled figure-skate blades!
+ */
+export function drawFrostBellowsAlien(
+  ctx,
+  { x, y, w = 54, h = 50, facing = -1, timeSec = 0, hurtFlash = false }
+) {
+  const cx = x + w / 2;
+  const pump = Math.sin(timeSec * 8.5);
+  const squeezeY = pump * 2.5;
+  const widenX = -pump * 2.2;
+
+  ctx.save();
+
+  // 1. Curled Silver Cartoon Ice-Skate Blades skimming the frosty floor!
+  const bladeY = y + h - 3;
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = "round";
+  [-11, 11].forEach((bxOff) => {
+    const bx = cx + bxOff;
+    ctx.beginPath();
+    ctx.moveTo(bx - 8, bladeY);
+    ctx.lineTo(bx + 8, bladeY);
+    ctx.arc(bx + facing * 8, bladeY - 3, 3, Math.PI * 0.5, facing > 0 ? -0.4 : Math.PI + 0.4, facing > 0);
+    ctx.stroke();
+
+    // Skate boot stanchions
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bx, bladeY - 6);
+    ctx.lineTo(bx, bladeY);
+    ctx.stroke();
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 2.6;
+  });
+
+  // 2. Twin Crystalline Cyan Ice-Crown Horns on top!
+  [-10, 10].forEach((hxOff, idx) => {
+    const tilt = idx === 0 ? -5 : 5;
+    ctx.fillStyle = hurtFlash ? "#ffffff" : "#67e8f9";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cx + hxOff - 5, y + 13 + squeezeY);
+    ctx.lineTo(cx + hxOff + tilt, y + 1 + squeezeY);
+    ctx.lineTo(cx + hxOff + 5, y + 13 + squeezeY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // 3. Ribbed Accordion Bellows Body (3 stacked cartoon pleats that pump in & out!)
+  const topY = y + 11 + squeezeY;
+  const bodyH = h - 18 - squeezeY;
+  const ribColors = hurtFlash
+    ? ["#ffffff", "#f1f5f9", "#ffffff"]
+    : ["#a855f7", "#c084fc", "#9333ea"];
+  for (let r = 0; r < 3; r++) {
+    const ry = topY + (r * bodyH) / 3;
+    const rh = bodyH / 3 + 2;
+    const rw = w - 12 + widenX * 2 + (r === 1 ? 4 : 0);
+    ctx.fillStyle = ribColors[r];
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(cx - rw / 2, ry, rw, rh, 7);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Frost-mint top & bottom bellows end-plates
+  ctx.fillStyle = hurtFlash ? "#ffffff" : "#22d3ee";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.3;
+  ctx.beginPath();
+  ctx.roundRect(cx - (w - 14) / 2, topY - 2, w - 14, 7, 4);
+  ctx.roundRect(cx - (w - 14) / 2, topY + bodyH - 4, w - 14, 7, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  // 4. Expressive Frost-Goggle Cartoon Eyes
+  const eyeY = topY + 11;
+  [-8, 8].forEach((exOff) => {
+    const ex = cx + exOff + facing * 2;
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.arc(ex, eyeY, 6.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(ex + facing * 1.8, eyeY, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(ex + facing * 0.8 - 1, eyeY - 1.5, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 5. Flared Golden Wind-Trumpet Snout puffing frost vapor!
+  const snoutBaseX = cx + facing * 13;
+  const snoutTipX = cx + facing * (25 + Math.max(0, pump) * 2.5);
+  const snoutY = topY + 21;
+  ctx.fillStyle = hurtFlash ? "#ffffff" : "#facc15";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(snoutBaseX, snoutY - 4);
+  ctx.lineTo(snoutTipX, snoutY - 8.5);
+  ctx.lineTo(snoutTipX, snoutY + 8.5);
+  ctx.lineTo(snoutBaseX, snoutY + 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Dark nozzle opening + tiny frost breath ring
+  ctx.fillStyle = "#082f49";
+  ctx.beginPath();
+  ctx.ellipse(snoutTipX, snoutY, 2.4, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (pump > 0.25) {
+    ctx.strokeStyle = "rgba(186, 230, 253, 0.85)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(snoutTipX + facing * 6, snoutY, 2.5, 5.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * 44. Swirling Frost-Gust Ring Projectile (`kind: "frost_ring"`)
+ */
+export function drawFrostRingProjectile(ctx, { x, y, vx = 0, timeSec = 0 }) {
+  const dir = vx >= 0 ? 1 : -1;
+  const pulse = 1 + Math.sin(timeSec * 22) * 0.12;
+  ctx.save();
+  ctx.translate(x, y);
+
+  ctx.shadowColor = "#38bdf8";
+  ctx.shadowBlur = 10;
+
+  // Outer icy vortex ring
+  ctx.strokeStyle = "#e0f2fe";
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 6.5 * pulse, 10.5 * pulse, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Inner cyan ring + trailing wind tail
+  ctx.strokeStyle = "#22d3ee";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.ellipse(-dir * 5, 0, 4, 6.5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/**
+ * Spiky 3-Eyed Quill Dome: Semicircular storm-dome body bristling with 13 radiating spines,
+ * 3 expressive eyes arranged in an arc, and 4 bouncy rounded dangling legs!
+ */
+export function drawQuillDomeAlien(
+  ctx,
+  { x, y, w = 54, h = 48, facing = -1, timeSec = 0, hurtFlash = false }
+) {
+  ctx.save();
+  const cx = x + w / 2;
+  const domeBaseY = y + h - 13;
+  const domeRx = 20;
+  const domeRy = 16;
+
+  // 1. 4 Rounded Dangling Legs waddling underneath!
+  const legOffsets = [-12, -4, 4, 12];
+  legOffsets.forEach((lx, idx) => {
+    const step = Math.sin(timeSec * 12 + idx * 1.4) * 3;
+    ctx.fillStyle = hurtFlash ? "#ffffff" : idx % 2 === 0 ? "#a78bfa" : "#38bdf8";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(cx + lx - 3.3, domeBaseY - 2, 6.6, 13 + step * 0.5, [2, 2, 4, 4]);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // 2. 13 Sharp Radiating Crown Quills/Spikes fanning around the dome!
+  const quillCount = 13;
+  for (let i = 0; i < quillCount; i++) {
+    const u = i / (quillCount - 1);
+    const ang = Math.PI + 0.08 + u * (Math.PI - 0.16); // Left-to-right upper arc
+    const flex = Math.sin(timeSec * 10 + i * 0.7) * 0.05;
+    const baseR = domeRx - 2;
+    const tipR = domeRx + (i % 2 === 0 ? 12.5 : 9.5);
+    const bx1 = cx + Math.cos(ang - 0.09) * baseR;
+    const by1 = domeBaseY + Math.sin(ang - 0.09) * domeRy;
+    const bx2 = cx + Math.cos(ang + 0.09) * baseR;
+    const by2 = domeBaseY + Math.sin(ang + 0.09) * domeRy;
+    const tx = cx + Math.cos(ang + flex) * tipR;
+    const ty = domeBaseY + Math.sin(ang + flex) * (domeRy + 11);
+
+    ctx.fillStyle = hurtFlash ? "#ffffff" : i % 2 === 0 ? "#fde047" : "#67e8f9";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(bx1, by1);
+    ctx.lineTo(tx, ty);
+    ctx.lineTo(bx2, by2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // 3. Semicircular Storm-Dome Body
+  const domeGrad = ctx.createLinearGradient(cx, domeBaseY - domeRy, cx, domeBaseY + 2);
+  domeGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#8b5cf6");
+  domeGrad.addColorStop(1, hurtFlash ? "#e2e8f0" : "#4c1d95");
+  ctx.fillStyle = domeGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(cx, domeBaseY, domeRx, domeRy, 0, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 4. 3 Expressive Cartoon Eyes inside the dome!
+  [
+    [-9, -6, 4.1],
+    [0, -9.5, 4.6],
+    [9, -6, 4.1],
+  ].forEach(([ox, oy, r]) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(cx + ox, domeBaseY + oy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(cx + ox + facing * 1.4, domeBaseY + oy, r * 0.46, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+/**
+ * X-Face Crescent Tripod: Upward-swept V-winged crescent pod with striped dark inner wings,
+ * a round orb head split by an `X` cross with 4 mini-eyes, and 3 dangling ball-feet on long stalks!
+ */
+export function drawXWingTripodAlien(
+  ctx,
+  { x, y, w = 58, h = 58, facing = -1, timeSec = 0, hurtFlash = false }
+) {
+  ctx.save();
+  const cx = x + w / 2;
+  const flap = Math.sin(timeSec * 8.5 + x * 0.04) * 3.5;
+  const bowlBottomY = y + 36;
+
+  // 1. 3 Long Thin Stalks + 3 Round Ball-Feet dangling underneath!
+  [-15, 0, 15].forEach((ox, idx) => {
+    const sway = Math.sin(timeSec * 7 + idx * 1.3) * 3.2;
+    const topX = cx + ox * 0.78;
+    const topY = bowlBottomY - 3;
+    const footX = cx + ox + sway;
+    const footY = y + h - 6;
+
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.moveTo(topX, topY);
+    ctx.lineTo(footX, footY - 5);
+    ctx.stroke();
+
+    ctx.fillStyle = hurtFlash ? "#ffffff" : idx === 1 ? "#fde047" : "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(footX, footY, 5.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // 2. Round X-Crossed 4-Eyed Orb Head perched in the V-notch!
+  const headY = y + 14;
+  ctx.fillStyle = hurtFlash ? "#ffffff" : "#fef08a";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.3;
+  ctx.beginPath();
+  ctx.arc(cx, headY, 8.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Diagonal `X` cross dividing the face into 4 quadrants + 4 mini-eyes!
+  ctx.beginPath();
+  ctx.moveTo(cx - 6, headY - 6);
+  ctx.lineTo(cx + 6, headY + 6);
+  ctx.moveTo(cx + 6, headY - 6);
+  ctx.lineTo(cx - 6, headY + 6);
+  ctx.stroke();
+
+  [
+    [0, -5],
+    [0, 5],
+    [-5, 0],
+    [5, 0],
+  ].forEach(([ex, ey]) => {
+    ctx.fillStyle = "#f43f5e";
+    ctx.beginPath();
+    ctx.arc(cx + ex + facing * 0.6, headY + ey, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 3. Wide Upward-Swept Crescent V-Wing Cradle Body + Dark Striped V-Rim!
+  const wingTipL = [x + 3, y + 6 + flap];
+  const wingTipR = [x + w - 3, y + 6 + flap];
+  const notch = [cx, y + 23];
+
+  const wingGrad = ctx.createLinearGradient(x, y + 8, x, bowlBottomY);
+  wingGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#fb7185");
+  wingGrad.addColorStop(1, hurtFlash ? "#e2e8f0" : "#0284c7");
+  ctx.fillStyle = wingGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(wingTipL[0], wingTipL[1]);
+  ctx.lineTo(notch[0], notch[1]);
+  ctx.lineTo(wingTipR[0], wingTipR[1]);
+  ctx.bezierCurveTo(x + w - 2, bowlBottomY + 4, x + 2, bowlBottomY + 4, wingTipL[0], wingTipL[1]);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(notch[0], notch[1]);
+  ctx.lineTo(cx, bowlBottomY);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#1e1b4b";
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(wingTipL[0] + 3, wingTipL[1] + 4);
+  ctx.lineTo(notch[0], notch[1] + 2);
+  ctx.lineTo(wingTipR[0] - 3, wingTipR[1] + 4);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/**
+ * Toothy Flask Monster: Tall flat-topped rectangular neck/head with 2 eyes, chubby round belly
+ * with a huge wide toothy grin, and stick arms & legs ending in crossed `X` claws & feet!
+ */
+export function drawFlaskChompAlien(
+  ctx,
+  { x, y, w = 50, h = 52, facing = -1, timeSec = 0, hurtFlash = false }
+) {
+  ctx.save();
+  const cx = x + w / 2;
+  const bellyY = y + 30;
+  const walk = Math.sin(timeSec * 11 + x * 0.05) * 3;
+
+  const drawCrossLimb = (x1, y1, x2, y2) => {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    // Little `X` star claw/foot at tip!
+    ctx.moveTo(x2 - 3.5, y2 - 3.5);
+    ctx.lineTo(x2 + 3.5, y2 + 3.5);
+    ctx.moveTo(x2 + 3.5, y2 - 3.5);
+    ctx.lineTo(x2 - 3.5, y2 + 3.5);
+    ctx.stroke();
+  };
+
+  // 1. Stick Arms & Stick Legs with `X`-Claws & `X`-Feet!
+  drawCrossLimb(cx - 14, bellyY - 4, cx - 22, bellyY - 10 + walk * 0.6);
+  drawCrossLimb(cx + 14, bellyY - 4, cx + 22, bellyY - 10 - walk * 0.6);
+  drawCrossLimb(cx - 8, bellyY + 11, cx - 11 + walk * 0.7, y + h - 4);
+  drawCrossLimb(cx + 8, bellyY + 11, cx + 11 - walk * 0.7, y + h - 4);
+
+  // 2. Unified Flat-Topped Tower Neck + Chubby Pear Belly Silhouette!
+  const bodyGrad = ctx.createLinearGradient(cx, y + 3, cx, bellyY + 13);
+  bodyGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#4ade80");
+  bodyGrad.addColorStop(1, hurtFlash ? "#e2e8f0" : "#0d9488");
+  ctx.fillStyle = bodyGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 7, y + 4);
+  ctx.lineTo(cx + 7, y + 4);
+  ctx.lineTo(cx + 8, y + 17);
+  ctx.bezierCurveTo(cx + 22, y + 19, cx + 22, bellyY + 14, cx, bellyY + 14);
+  ctx.bezierCurveTo(cx - 22, bellyY + 14, cx - 22, y + 19, cx - 8, y + 17);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 3. 2 Goofy Cartoon Eyes up in the flat-topped head!
+  [-3.3, 3.3].forEach((ox) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(cx + ox, y + 10.5, 2.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(cx + ox + facing * 0.9, y + 10.5, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 4. Giant Wide Toothy Belly Grin!
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.moveTo(cx - 12, bellyY - 2);
+  ctx.quadraticCurveTo(cx, bellyY + 2, cx + 12, bellyY - 2);
+  ctx.quadraticCurveTo(cx, bellyY + 12, cx - 12, bellyY - 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Sharp white zig-zag cartoon teeth inside belly mouth
+  ctx.fillStyle = "#ffffff";
+  for (let i = 0; i < 5; i++) {
+    const tx = cx - 8.5 + i * 4.2;
+    ctx.beginPath();
+    ctx.moveTo(tx - 1.8, bellyY);
+    ctx.lineTo(tx, bellyY + 5);
+    ctx.lineTo(tx + 1.8, bellyY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * 3-Eyed Cross-Fin Triangle: Tilted sharp wedge alien with 3 eyes, cheeky little oval mouth,
+ * and 4 spinning `+`/`x` cross-propellers sticking out along its edges!
+ */
+export function drawCrossDartAlien(
+  ctx,
+  { x, y, w = 50, h = 50, facing = -1, timeSec = 0, hurtFlash = false }
+) {
+  ctx.save();
+  const dir = facing >= 0 ? 1 : -1;
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const tilt = dir * 0.16 + Math.sin(timeSec * 7.5 + x * 0.04) * 0.08;
+
+  ctx.translate(cx, cy);
+  ctx.rotate(tilt);
+
+  // 1. 4 Spinning `+`/`x` Cross-Propellers sticking out around the triangle edges!
+  const crossAnchors = [
+    [-11, -3, -18, -5],
+    [6, -7, 14, -10],
+    [11, 5, 19, 4],
+    [0, 12, 0, 20],
+  ];
+  crossAnchors.forEach(([ax, ay, px, py], idx) => {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(dir * ax, ay);
+    ctx.lineTo(dir * px, py);
+    ctx.stroke();
+
+    const spin = timeSec * 14 + idx * 0.9;
+    const r = 4.2;
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 2.4;
+    for (let k = 0; k < 2; k++) {
+      const a = spin + k * (Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(dir * px - Math.cos(a) * r, py - Math.sin(a) * r);
+      ctx.lineTo(dir * px + Math.cos(a) * r, py + Math.sin(a) * r);
+      ctx.stroke();
+    }
+  });
+
+  // 2. Tilted Sharp Triangle Body!
+  const triGrad = ctx.createLinearGradient(-16, -20, 16, 18);
+  triGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#facc15");
+  triGrad.addColorStop(1, hurtFlash ? "#e2e8f0" : "#f97316");
+  ctx.fillStyle = triGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(dir * -6, -20); // Sharp top apex
+  ctx.lineTo(dir * 18, 16); // Slanted lower-front tip
+  ctx.lineTo(dir * -15, 7); // Shorter rear corner
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 3. 3 Cartoon Eyes + Little Oval Mouth inside the triangle!
+  [
+    [-6, -5, 2.7],
+    [1, -3, 2.7],
+    [-2, 2.5, 2.4],
+  ].forEach(([ox, oy, er]) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(dir * ox, oy, er, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(dir * (ox + 0.7), oy, er * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Cute oval mouth
+  ctx.fillStyle = "#e11d48";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(dir * -4, 7.2, 3.4, 2.0, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// ============================================================================
+// ============================================================================
+
+export function drawCrashedRocket(
+  ctx,
+  {
+    x,
+    y,
+    w = 108,
+    h = 76,
+    pilotInside = null,
+    isDriving = false,
+    intactFlight = false,
+    tiltRad = null,
+    bannerText = null,
+    timeSec = 0,
+  }
+) {
+  ctx.save();
+  const cx = x + w * 0.52;
+  const groundY = y + h;
+
+  // Impact rubble & scorched crater rim once crash-landed on the pad!
+  if (!isDriving && !intactFlight) {
+    ctx.fillStyle = "#1e293b";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(cx + 6, groundY - 5, 48, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cartoon dirt/rock clods kicked up around nose
+    [
+      [cx + 34, groundY - 9, 8, 5],
+      [cx + 46, groundY - 6, 6, 4],
+      [cx - 30, groundY - 7, 7, 4.5],
+    ].forEach(([rx, ry, rw, rh]) => {
+      ctx.fillStyle = "#475569";
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, rw, rh, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Rising cartoon smoke puffs from the tail engine!
+    for (let i = 0; i < 3; i++) {
+      const puffPhase = (timeSec * 1.15 + i * 0.33) % 1;
+      const px = cx - 28 - i * 6 + Math.sin(timeSec * 3 + i) * 5;
+      const py = groundY - 36 - puffPhase * 34;
+      const pr = 6 + puffPhase * 8;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 0.72 * (1 - puffPhase));
+      ctx.fillStyle = i % 2 === 0 ? "#cbd5e1" : "#94a3b8";
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  ctx.save();
+  const bodyX = cx;
+  const bodyY = isDriving || intactFlight ? y + h * 0.52 : groundY - 24;
+  const angle =
+    tiltRad !== null
+      ? tiltRad
+      : intactFlight
+        ? Math.PI * 0.48
+        : isDriving
+          ? Math.PI * 0.66 + Math.sin(timeSec * 28) * 0.05
+          : Math.PI * 0.63;
+  ctx.translate(bodyX, bodyY);
+  ctx.rotate(angle);
+
+  // Sputtering / roaring tail flame!
+  if (isDriving || intactFlight) {
+    const fl = (intactFlight ? 38 : 30) + Math.sin(timeSec * 34) * 10;
+    ctx.fillStyle = "#ea580c";
+    ctx.beginPath();
+    ctx.moveTo(-13, 36);
+    ctx.lineTo(0, 36 + fl);
+    ctx.lineTo(13, 36);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath();
+    ctx.moveTo(-8, 36);
+    ctx.lineTo(0, 36 + fl * 0.68);
+    ctx.lineTo(8, 36);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Side delta fins (one slightly bent after crash!)
+  ctx.fillStyle = "#ef4444";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  [-1, 1].forEach((side) => {
+    const bend = !intactFlight && side === -1 ? -4 : 0;
+    ctx.beginPath();
+    ctx.moveTo(side * 14, 6);
+    ctx.lineTo(side * 28 + bend, 30);
+    ctx.lineTo(side * 23, 36);
+    ctx.lineTo(side * 11, 28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Engine nozzle
+  ctx.fillStyle = "#475569";
+  ctx.beginPath();
+  ctx.moveTo(-10, 28);
+  ctx.lineTo(-14, 36);
+  ctx.lineTo(14, 36);
+  ctx.lineTo(10, 28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Main silver-white fuselage
+  const hullGrad = ctx.createLinearGradient(-18, 0, 18, 0);
+  hullGrad.addColorStop(0, "#e2e8f0");
+  hullGrad.addColorStop(0.5, "#ffffff");
+  hullGrad.addColorStop(1, "#94a3b8");
+  ctx.fillStyle = hullGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, -46);
+  ctx.quadraticCurveTo(20, -20, 16, 28);
+  ctx.lineTo(-16, 28);
+  ctx.quadraticCurveTo(-20, -20, 0, -46);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Red nose cone
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath();
+  ctx.moveTo(0, -46);
+  ctx.quadraticCurveTo(13, -32, 14, -20);
+  ctx.lineTo(-14, -20);
+  ctx.quadraticCurveTo(-13, -32, 0, -46);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Cyan stripe band
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillRect(-15, 14, 30, 6);
+  ctx.strokeRect(-15, 14, 30, 6);
+
+  // Scorch mark + electric spark when damaged/crashed!
+  if (!intactFlight) {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(-7, 6, 6, 9, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (Math.sin(timeSec * 18) > 0.1) {
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-12, 22);
+      ctx.lineTo(-20, 17);
+      ctx.lineTo(-15, 12);
+      ctx.stroke();
+    }
+  }
+
+  // Round porthole window (with Pilot inside during flight/crash!)
+  ctx.fillStyle = "#334155";
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(0, -4, 11.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = pilotInside ? "#0f172a" : "#38bdf8";
+  ctx.beginPath();
+  ctx.arc(0, -4, 8.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (pilotInside) {
+    ctx.save();
+    ctx.rotate(-angle * 0.65);
+    ctx.fillStyle = pilotInside.suitPrimary || "#3b82f6";
+    ctx.beginPath();
+    ctx.arc(0, -3, 6.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = pilotInside.visorColor || "#fde047";
+    ctx.beginPath();
+    ctx.roundRect(-2, -6, 6.5, 4.2, 2);
+    ctx.fill();
+    ctx.restore();
+  } else if (!intactFlight) {
+    // Cute cartoon zigzag crack across porthole glass!
+    ctx.strokeStyle = "#e0f2fe";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-4, -9);
+    ctx.lineTo(1, -4);
+    ctx.lineTo(-2, 0);
+    ctx.lineTo(4, 3);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
+  if (bannerText) {
+    ctx.font = "800 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    const tw = ctx.measureText(bannerText).width + 18;
+    const bx = Math.max(6, cx - tw / 2);
+    const by = y - 24;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+    ctx.strokeStyle = "#fb923c";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, tw, 22, 11);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fde047";
+    ctx.textAlign = "center";
+    ctx.fillText(bannerText, bx + tw / 2, by + 15);
+  }
+
+  ctx.restore();
+}
+
+export function drawStormTorpedo(ctx, { x, y, vx = -260, timeSec = 0 }) {
+  const dir = vx >= 0 ? 1 : -1;
+  ctx.save();
+  ctx.translate(x, y);
+  if (dir < 0) ctx.scale(-1, 1);
+
+  // Exhaust bubbles / sonic rings trailing behind propeller
+  for (let i = 0; i < 3; i++) {
+    const phase = (timeSec * 5 + i * 0.33) % 1;
+    ctx.fillStyle = i % 2 === 0 ? "rgba(103, 232, 249, 0.65)" : "rgba(253, 224, 71, 0.65)";
+    ctx.beginPath();
+    ctx.arc(-22 - phase * 18, Math.sin(timeSec * 16 + i) * 3, 3.5 * (1 - phase * 0.5), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Spinning rear propeller blades
+  const propH = 4 + Math.abs(Math.sin(timeSec * 38)) * 7;
+  ctx.fillStyle = "#facc15";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(-20, 0, 2.8, propH, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Rear stabilizer fins
+  ctx.fillStyle = "#ef4444";
+  [-1, 1].forEach((s) => {
+    ctx.beginPath();
+    ctx.moveTo(-16, s * 4);
+    ctx.lineTo(-21, s * 11);
+    ctx.lineTo(-11, s * 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Torpedo cylindrical hull
+  const bodyGrad = ctx.createLinearGradient(0, -8, 0, 8);
+  bodyGrad.addColorStop(0, "#67e8f9");
+  bodyGrad.addColorStop(0.5, "#0284c7");
+  bodyGrad.addColorStop(1, "#1e3a8a");
+  ctx.fillStyle = bodyGrad;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-16, -7.5);
+  ctx.lineTo(8, -7.5);
+  ctx.quadraticCurveTo(21, -7.5, 21, 0);
+  ctx.quadraticCurveTo(21, 7.5, 8, 7.5);
+  ctx.lineTo(-16, 7.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Red/yellow warhead nosecone band
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath();
+  ctx.moveTo(9, -7.2);
+  ctx.quadraticCurveTo(20.5, -7.2, 20.5, 0);
+  ctx.quadraticCurveTo(20.5, 7.2, 9, 7.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fde047";
+  ctx.fillRect(5, -7, 4, 14);
+
+  // Angry little torpedo eye!
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(-2, -1, 3.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(-1, -1, 1.7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+export function drawSkyCityBackdrop(ctx, { width, height, cameraX = 0, timeSec = 0 }) {
+  ctx.save();
+
+  // 1. Distant sunlit golden-white cumulus cloud banks
+  for (let i = 0; i < 8; i++) {
+    const cx =
+      (((i * 235 - cameraX * 0.14) % (width + 280)) + (width + 280)) % (width + 280) - 140;
+    const cy = height - 72 - (i % 3) * 28;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 48, 0, Math.PI * 2);
+    ctx.arc(cx + 38, cy - 10, 38, 0, Math.PI * 2);
+    ctx.arc(cx + 74, cy + 2, 42, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 2. Floating Sky-City Island Towers & Glowing Skybridges!
+  for (let i = 0; i < 6; i++) {
+    const span = width + 320;
+    const ix = (((i * 260 - cameraX * 0.24) % span) + span) % span - 160;
+    const bob = Math.sin(timeSec * 1.6 + i * 1.3) * 5;
+    const iy = 250 + (i % 3) * 34 + bob;
+
+    // Anti-gravity cyan halo ring underneath floating island
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(ix + 54, iy + 36, 36, 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Sky-Tower spires rising off the floating island
+    const t1H = 74 + (i % 3) * 26;
+    const t2H = 52 + ((i + 1) % 3) * 22;
+    ctx.fillStyle = "rgba(30, 41, 59, 0.72)";
+    ctx.strokeStyle = "rgba(125, 211, 252, 0.4)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(ix + 14, iy - t1H, 34, t1H, [8, 8, 0, 0]);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.roundRect(ix + 56, iy - t2H, 32, t2H, [12, 12, 0, 0]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Spire antenna + beacon
+    ctx.strokeStyle = "rgba(250, 204, 21, 0.65)";
+    ctx.beginPath();
+    ctx.moveTo(ix + 31, iy - t1H);
+    ctx.lineTo(ix + 31, iy - t1H - 18);
+    ctx.stroke();
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath();
+    ctx.arc(ix + 31, iy - t1H - 20, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Lit skyscraper windows
+    ctx.fillStyle = "rgba(254, 240, 138, 0.65)";
+    for (let wy = iy - t1H + 12; wy < iy - 10; wy += 14) {
+      ctx.fillRect(ix + 21, wy, 6, 7);
+      ctx.fillRect(ix + 33, wy, 6, 7);
+    }
+    ctx.fillStyle = "rgba(103, 232, 249, 0.65)";
+    for (let wy = iy - t2H + 12; wy < iy - 10; wy += 14) {
+      ctx.fillRect(ix + 64, wy, 16, 5);
+    }
+
+    // Floating island cloud-pedestal base
+    ctx.fillStyle = "rgba(224, 242, 254, 0.35)";
+    ctx.beginPath();
+    ctx.moveTo(ix, iy);
+    ctx.lineTo(ix + 108, iy);
+    ctx.quadraticCurveTo(ix + 94, iy + 28, ix + 54, iy + 30);
+    ctx.quadraticCurveTo(ix + 14, iy + 28, ix, iy);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 3. Tiny distant Sky-Cars zipping along aerial sky-lanes!
+  for (let k = 0; k < 5; k++) {
+    const dir = k % 2 === 0 ? 1 : -1;
+    const speed = dir * (75 + k * 14);
+    const span = width + 160;
+    const sx = (((k * 210 + timeSec * speed - cameraX * 0.3) % span) + span) % span - 80;
+    const sy = 112 + k * 34;
+    ctx.fillStyle = k % 2 === 0 ? "#facc15" : "#38bdf8";
+    ctx.beginPath();
+    ctx.roundRect(sx, sy, 16, 6, 3);
+    ctx.fill();
+    ctx.fillStyle = "rgba(254, 240, 138, 0.5)";
+    ctx.fillRect(dir > 0 ? sx - 10 : sx + 16, sy + 2, 10, 2);
+  }
+
+  ctx.restore();
+}
+
+export function drawSkyCityGem(ctx, { x, y, w = 26, h = 26, timeSec = 0 }) {
+  const cx = x + w / 2;
+  const cy = y + h / 2 + Math.sin(timeSec * 4.5 + x * 0.04) * 3.5;
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  ctx.shadowColor = "#facc15";
+  ctx.shadowBlur = 12;
+
+  const g = ctx.createLinearGradient(-10, -12, 10, 12);
+  g.addColorStop(0, "#fef08a");
+  g.addColorStop(0.5, "#38bdf8");
+  g.addColorStop(1, "#a855f7");
+  ctx.fillStyle = g;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+
+  ctx.beginPath();
+  ctx.moveTo(0, -13);
+  ctx.lineTo(11, -3);
+  ctx.lineTo(7, 11);
+  ctx.lineTo(-7, 11);
+  ctx.lineTo(-11, -3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Inner crown facet lines
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-10, -3);
+  ctx.lineTo(10, -3);
+  ctx.moveTo(-4, -3);
+  ctx.lineTo(0, 10);
+  ctx.lineTo(4, -3);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+export function drawSkyTaxi(
+  ctx,
+  {
+    x,
+    y,
+    w = 108,
+    h = 64,
+    pilotInside = null,
+    driveOffsetX = 0,
+    isDriving = false,
+    showParkingPad = true,
+    bannerText = null,
+    timeSec = 0,
+  }
+) {
+  ctx.save();
+  const hoverBob = Math.sin(timeSec * 5.2) * 3.5;
+
+  if (showParkingPad) {
+    ctx.fillStyle = "#1e293b";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(x - 6, y + h - 7, w + 12, 7, 3.5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#facc15";
+    for (let sx = x + 4; sx < x + w - 8; sx += 18) {
+      ctx.fillRect(sx, y + h - 5.5, 9, 4);
+    }
+  }
+
+  const gx = x + driveOffsetX;
+  const gy = y + hoverBob - (isDriving ? 6 : 0);
+  ctx.save();
+  ctx.translate(gx, gy);
+
+  // Rear jet flame when zooming between Sky-City towers!
+  if (isDriving) {
+    const fl = 24 + Math.sin(timeSec * 34) * 8;
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.moveTo(4, 30);
+    ctx.lineTo(-fl, 36);
+    ctx.lineTo(4, 42);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Twin glowing anti-gravity hover rings underneath
+  [28, 80].forEach((rx) => {
+    ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(rx, 54, 16, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#334155";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(rx - 13, 46, 26, 7, 3.5);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Panoramic glass canopy dome
+  const domeGrad = ctx.createLinearGradient(30, 8, 78, 32);
+  domeGrad.addColorStop(0, "#bae6fd");
+  domeGrad.addColorStop(1, "#0284c7");
+  ctx.fillStyle = domeGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(26, 28);
+  ctx.quadraticCurveTo(36, 8, 58, 8);
+  ctx.quadraticCurveTo(80, 8, 86, 28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  if (pilotInside) {
+    ctx.fillStyle = pilotInside.suitPrimary || "#ec4899";
+    ctx.beginPath();
+    ctx.arc(56, 21, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pilotInside.visorColor || "#fde047";
+    ctx.beginPath();
+    ctx.roundRect(56, 17.5, 7, 4.5, 2);
+    ctx.fill();
+  }
+
+  // Roof "SKY" Taxi beacon lamp
+  ctx.fillStyle = "#fde047";
+  ctx.beginPath();
+  ctx.roundRect(47, 2, 18, 7, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Sleek Sky-Taxi aero hull (bright taxi-gold + cyan nose)
+  const cabGrad = ctx.createLinearGradient(0, 24, 0, 48);
+  cabGrad.addColorStop(0, "#fde047");
+  cabGrad.addColorStop(1, "#f59e0b");
+  ctx.fillStyle = cabGrad;
+  ctx.beginPath();
+  ctx.moveTo(6, 28);
+  ctx.lineTo(14, 19);
+  ctx.lineTo(22, 27);
+  ctx.lineTo(92, 27);
+  ctx.quadraticCurveTo(106, 28, 104, 39);
+  ctx.quadraticCurveTo(102, 47, 88, 47);
+  ctx.lineTo(14, 47);
+  ctx.quadraticCurveTo(4, 47, 6, 28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Classic checkered Sky-Taxi side band!
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = i % 2 === 0 ? INK : "#ffffff";
+    ctx.fillRect(20 + i * 9, 34, 9, 5);
+  }
+
+  // Glowing front headlight
+  ctx.fillStyle = "#e0f2fe";
+  ctx.beginPath();
+  ctx.ellipse(101, 36, 3.5, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+
+  const label = bannerText || (!pilotInside && showParkingPad ? "🚕 SKY TAXI!" : null);
+  if (label) {
+    ctx.font = "800 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    const tw = ctx.measureText(label).width + 16;
+    const bx = gx + w / 2 - tw / 2;
+    const by = gy - 20;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, tw, 20, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fef08a";
+    ctx.textAlign = "center";
+    ctx.fillText(label, bx + tw / 2, by + 14);
+  }
+
+  ctx.restore();
+}
+
+export function drawSkyHornMawAlien(
+  ctx,
+  { x, y, w = 58, h = 54, facing = -1, timeSec = 0, hurtFlash = false }
+) {
+  const cx = x + w / 2;
+  const cy = y + h / 2 + Math.sin(timeSec * 5 + x * 0.03) * 3;
+  const lookShift = (facing >= 0 ? 1 : -1) * 0.8;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  ctx.fillStyle = hurtFlash ? "#ffffff" : "#67e8f9";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.3;
+  ctx.beginPath();
+  ctx.moveTo(-21, 5);
+  for (let i = 0; i < 7; i++) {
+    const x0 = -21 + i * 6;
+    const xm = x0 + 3;
+    const x1 = x0 + 6;
+    const dip = 22 + Math.sin(timeSec * 8 + i * 0.9) * 2.5;
+    ctx.quadraticCurveTo(xm, dip, x1, 7);
+  }
+  ctx.lineTo(21, 3);
+  ctx.lineTo(-21, 3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = "#fde047";
+  ctx.lineWidth = 2.1;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  [-1, 1].forEach((side) => {
+    const flick = Math.sin(timeSec * 18 + side) * 1.2;
+    ctx.beginPath();
+    ctx.moveTo(side * (23 + flick), -22);
+    ctx.lineTo(side * 28, -16);
+    ctx.lineTo(side * 22, -13);
+    ctx.lineTo(side * 27, -7);
+    ctx.stroke();
+  });
+
+  // 3. Symmetrical Crescent Body with TWO Tall Sharp Horns pointing straight UP & deep U-mouth saddle!
+  const bodyGrad = ctx.createLinearGradient(0, -26, 0, 14);
+  bodyGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#a855f7");
+  bodyGrad.addColorStop(1, hurtFlash ? "#e2e8f0" : "#ec4899");
+  ctx.fillStyle = bodyGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-22, 4);
+  ctx.quadraticCurveTo(-23, -10, -18, -26); // Tall sharp left horn!
+  ctx.lineTo(-9, -6); // Inner left horn slope
+  ctx.quadraticCurveTo(0, 3, 9, -6); // Deep curved U-saddle mouth!
+  ctx.lineTo(18, -26); // Tall sharp right horn!
+  ctx.quadraticCurveTo(23, -10, 22, 4);
+  ctx.quadraticCurveTo(0, 13, -22, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-19, -8);
+  ctx.lineTo(-10, -6);
+  ctx.moveTo(19, -8);
+  ctx.lineTo(10, -6);
+  ctx.stroke();
+
+  // 4. Recessed dark U-mouth pocket along the saddle with 4 glowing round eyes (`o o o o`)!
+  ctx.fillStyle = "#1e1b4b";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-10, -5);
+  ctx.quadraticCurveTo(0, 3, 10, -5);
+  ctx.quadraticCurveTo(0, 8, -10, -5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  [-6.6, -2.2, 2.2, 6.6].forEach((ex) => {
+    const ey = -1.2 + (1 - Math.abs(ex) / 8) * 2.4;
+    ctx.fillStyle = "#fef08a";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(ex, ey, 2.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(ex + lookShift * 0.45, ey, 0.85, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+// 2. Tri-Node Star Prism (`sky_tri_prism` — 3-pointed orb-tipped triangle with central blue eye!)
+export function drawSkyTriPrismAlien(
+  ctx,
+  { x, y, w = 50, h = 48, timeSec = 0, hurtFlash = false }
+) {
+  const cx = x + w / 2;
+  const cy = y + h / 2 + Math.sin(timeSec * 5.6 + x * 0.05) * 3.5;
+  const wobble = Math.sin(timeSec * 3.2) * 0.14;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(wobble);
+
+  const pts = [
+    [0, -19],
+    [19, 13],
+    [-19, 13],
+  ];
+
+  // Curved star-prism body
+  const grad = ctx.createLinearGradient(-16, -18, 16, 16);
+  grad.addColorStop(0, hurtFlash ? "#ffffff" : "#e0f2fe");
+  grad.addColorStop(1, hurtFlash ? "#cbd5e1" : "#38bdf8");
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  ctx.quadraticCurveTo(6, -2, pts[1][0], pts[1][1]);
+  ctx.quadraticCurveTo(0, 7, pts[2][0], pts[2][1]);
+  ctx.quadraticCurveTo(-6, -2, pts[0][0], pts[0][1]);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Inner geometric facet lines from corners to center eye
+  ctx.strokeStyle = "rgba(15, 23, 42, 0.45)";
+  ctx.lineWidth = 1.6;
+  pts.forEach(([px, py]) => {
+    ctx.beginPath();
+    ctx.moveTo(0, 2);
+    ctx.lineTo(px, py);
+    ctx.stroke();
+  });
+
+  // 3 glowing orb-nodes on each tip!
+  pts.forEach(([px, py], idx) => {
+    ctx.fillStyle = idx === 0 ? "#facc15" : "#f472b6";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // 1 Big Central Deep-Blue Eye!
+  ctx.fillStyle = "#ffffff";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(0, 2, 7.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#1d4ed8";
+  ctx.beginPath();
+  ctx.arc(0, 2, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(-1.6, 0.5, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// 3. Spotted Cloud-Bean Blaster (`sky_bean_blaster` — split spotted body + angled blaster horn!)
+export function drawSkyBeanBlasterAlien(
+  ctx,
+  { x, y, w = 54, h = 48, facing = -1, timeSec = 0, hurtFlash = false }
+) {
+  const cx = x + w / 2;
+  const cy = y + h / 2 + Math.sin(timeSec * 6.5) * 1.8;
+  const dir = facing >= 0 ? 1 : -1;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (dir < 0) ctx.scale(-1, 1);
+
+  // Diagonal megaphone/blaster horn sticking out upper-front!
+  ctx.fillStyle = hurtFlash ? "#ffffff" : "#facc15";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.3;
+  ctx.beginPath();
+  ctx.moveTo(4, -4);
+  ctx.lineTo(22, -20);
+  ctx.lineTo(26, -14);
+  ctx.lineTo(9, 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Rounded bean-pod body divided down the middle!
+  const beanGrad = ctx.createLinearGradient(-22, -16, 22, 18);
+  beanGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#fb7185");
+  beanGrad.addColorStop(1, hurtFlash ? "#e2e8f0" : "#f97316");
+  ctx.fillStyle = beanGrad;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(-22, -15, 42, 32, 15);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(-1, -15);
+  ctx.lineTo(-1, 17);
+  ctx.stroke();
+
+  // 4 floating round spots (2 on left half, 2 on right half)!
+  [
+    [-12, -6, 4.2],
+    [-11, 7, 3.6],
+    [10, -6, 3.8],
+    [11, 7, 4.0],
+  ].forEach(([sx, sy, sr], idx) => {
+    ctx.fillStyle = idx % 2 === 0 ? "#fef08a" : "#67e8f9";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Double-ringed center eye!
+  ctx.fillStyle = "#ffffff";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(0, 1, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#0ea5e9";
+  ctx.beginPath();
+  ctx.arc(1, 1, 4.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(1.5, 1, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+export function drawSkyMicroMiteAlien(
+  ctx,
+  { x, y, w = 38, h = 30, facing = -1, timeSec = 0, hurtFlash = false }
+) {
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const dir = facing >= 0 ? 1 : -1;
+  const bounce = Math.abs(Math.sin(timeSec * 14)) * 2.5;
+
+  ctx.save();
+  ctx.translate(cx, cy - bounce);
+  if (dir < 0) ctx.scale(-1, 1);
+
+  // Twin side orb-pods (`o` and `o`)
+  ctx.fillStyle = hurtFlash ? "#ffffff" : "#38bdf8";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  [-12, 12].forEach((ox) => {
+    ctx.beginPath();
+    ctx.arc(ox, 5, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Compact central dome (`O`)
+  ctx.fillStyle = hurtFlash ? "#ffffff" : "#fde047";
+  ctx.beginPath();
+  ctx.arc(0, 0, 10.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Two cute wide eyes
+  [-3.6, 3.6].forEach((ex) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.arc(ex, -1, 3.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(ex + 0.8, -1, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+export function drawSkytitanBoss(
+  ctx,
+  {
+    x,
+    y,
+    w = 176,
+    h = 170,
+    facing = -1,
+    aimAngle = null,
+    aiCallout = null,
+    timeSec = 0,
+    hurtFlash = false,
+    jumpState = "PATROL",
+  }
+) {
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const crouchSquash = jumpState === "CROUCH" ? 0.88 : 1;
+  const wingFlap = Math.sin(timeSec * (jumpState === "AIR" ? 14 : 6.5)) * 10;
+  const trackAng = aimAngle !== null ? aimAngle : facing < 0 ? Math.PI : 0;
+
+  ctx.save();
+  ctx.translate(cx, cy + (1 - crouchSquash) * 18);
+  ctx.scale(1, crouchSquash);
+
+  [-1, 1].forEach((side) => {
+    const wingGrad = ctx.createLinearGradient(0, -18, side * 86, 26);
+    wingGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#38bdf8");
+    wingGrad.addColorStop(1, hurtFlash ? "#cbd5e1" : "#6366f1");
+    ctx.fillStyle = wingGrad;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round";
+
+    ctx.beginPath();
+    ctx.moveTo(side * 14, -18);
+    ctx.lineTo(side * 86, -6 + wingFlap * 0.8);
+    ctx.lineTo(side * 54, 24 + wingFlap * 0.4);
+    ctx.lineTo(side * 16, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(side * 22, -8);
+    ctx.lineTo(side * 68, 0 + wingFlap * 0.6);
+    ctx.moveTo(side * 38, -12);
+    ctx.lineTo(side * 36, 17);
+    ctx.stroke();
+  });
+
+  // 2. Round lower abdomen pod + rectangular core window + bottom bristle cilia spikes!
+  const podGrad = ctx.createRadialGradient(-6, 40, 6, 0, 44, 34);
+  podGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#f472b6");
+  podGrad.addColorStop(1, hurtFlash ? "#cbd5e1" : "#7c3aed");
+  ctx.fillStyle = podGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 44, 28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Bristling row of bottom cilia / thruster spikes underneath pod!
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  for (let i = -4; i <= 4; i++) {
+    const ang = Math.PI * 0.5 + i * 0.16;
+    const r0 = 28;
+    const r1 = 40 + Math.sin(timeSec * 12 + i) * 2.5;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(ang) * r0, 44 + Math.sin(ang) * r0);
+    ctx.lineTo(Math.cos(ang) * r1, 44 + Math.sin(ang) * r1);
+    ctx.stroke();
+  }
+
+  // Rectangular glowing core hatch inside lower pod
+  ctx.fillStyle = "#fef08a";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.roundRect(-12, 34, 24, 15, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // 3. Geometric X-Star Torso connecting head, wings & pod!
+  ctx.fillStyle = hurtFlash ? "#ffffff" : "#facc15";
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.moveTo(0, -28);
+  ctx.lineTo(24, -2);
+  ctx.lineTo(14, 24);
+  ctx.lineTo(-14, 24);
+  ctx.lineTo(-24, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-20, -4);
+  ctx.lineTo(20, 18);
+  ctx.moveTo(20, -4);
+  ctx.lineTo(-20, 18);
+  ctx.stroke();
+
+  // 4. Wide Oval Visor-Head at top with THREE BIG CONCENTRIC EYES `(O) (O) (O)`!
+  const headGrad = ctx.createLinearGradient(-56, -72, 56, -24);
+  headGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#38bdf8");
+  headGrad.addColorStop(0.5, hurtFlash ? "#f1f5f9" : "#818cf8");
+  headGrad.addColorStop(1, hurtFlash ? "#cbd5e1" : "#312e81");
+  ctx.fillStyle = headGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.ellipse(0, -48, 56, 26, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(254, 240, 138, 0.7)";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.ellipse(0, -48, 49, 20, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const pxOff = Math.cos(trackAng) * 3.2;
+  const pyOff = Math.sin(trackAng) * 2.6;
+  [
+    [-33, -48, 12.5, "#f43f5e"],
+    [0, -49, 13.5, "#facc15"],
+    [33, -48, 12.5, "#22d3ee"],
+  ].forEach(([ex, ey, er, irisCol]) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(ex, ey, er, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = irisCol;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(ex + pxOff * 0.7, ey + pyOff * 0.7, er * 0.58, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(ex + pxOff, ey + pyOff, er * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(ex + pxOff - 2, ey + pyOff - 2, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  if (aiCallout) {
+    ctx.font = "800 12px -apple-system, BlinkMacSystemFont, sans-serif";
+    const tw = ctx.measureText(aiCallout).width + 20;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-tw / 2, -98, tw, 22, 11);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fef08a";
+    ctx.textAlign = "center";
+    ctx.fillText(aiCallout, 0, -83);
+  }
+
+  ctx.restore();
+}
+
+// ============================================================================
+// ============================================================================
+
+export function drawLavaBucket(
+  ctx,
+  { x, y, tipAngle = 0, isWarning = false, hasLavaInside = true, timeSec = 0 }
+) {
+  ctx.save();
+  const jitterX = isWarning ? Math.sin(timeSec * 46) * 3 : 0;
+
+  ctx.save();
+  ctx.translate(x + jitterX, y);
+
+  // Glowing orange-amber anti-grav suspension ring
+  ctx.fillStyle = "rgba(249, 115, 22, 0.3)";
+  ctx.beginPath();
+  ctx.ellipse(0, -28, 22, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#334155";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(-18, -32, 36, 10, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Twin side hanger struts down to pivot axle (0, 0)
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-14, -22);
+  ctx.lineTo(-22, 0);
+  ctx.moveTo(14, -22);
+  ctx.lineTo(22, 0);
+  ctx.stroke();
+
+  if (isWarning) {
+    ctx.fillStyle = "#fde047";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.font = "800 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "center";
+    ctx.strokeText("🌋 LAVA TIPPING!", 0, -40);
+    ctx.fillText("🌋 LAVA TIPPING!", 0, -40);
+  }
+
+  ctx.rotate(tipAngle);
+
+  // Bubbling glowing molten magma brimming at the top of the cauldron bucket!
+  if (hasLavaInside) {
+    const bubbles = [
+      { cx: -11, cy: -13 + Math.sin(timeSec * 9) * 2, r: 7 },
+      { cx: 0, cy: -16 + Math.cos(timeSec * 11) * 2.2, r: 8.5 },
+      { cx: 11, cy: -13 + Math.sin(timeSec * 10 + 1) * 2, r: 7 },
+    ];
+    bubbles.forEach((b, idx) => {
+      ctx.fillStyle = idx === 1 ? "#fde047" : "#f97316";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(b.cx, b.cy, b.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
+
+  // Heavy dark-iron & glowing crimson magma bucket body
+  const bGrad = ctx.createLinearGradient(-24, 0, 24, 0);
+  bGrad.addColorStop(0, "#7f1d1d");
+  bGrad.addColorStop(0.4, "#ef4444");
+  bGrad.addColorStop(1, "#450a0a");
+  ctx.fillStyle = bGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.moveTo(-24, -10);
+  ctx.lineTo(24, -10);
+  ctx.lineTo(18, 28);
+  ctx.lineTo(-18, 28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  //Glowing molten rim
+  ctx.fillStyle = "#fb923c";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(-26, -13, 52, 7, 3.5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cartoon flame emblem on bucket front!
+  ctx.fillStyle = "#fde047";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(0, -1);
+  ctx.quadraticCurveTo(9, 7, 6, 16);
+  ctx.quadraticCurveTo(0, 22, -6, 16);
+  ctx.quadraticCurveTo(-9, 7, 0, -1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Side pivot rivets
+  [-21, 21].forEach((px) => {
+    ctx.fillStyle = "#fde047";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(px, 0, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  ctx.restore();
+  ctx.restore();
+}
+
+export function drawFallingLavaGlob(ctx, { x, y, size = 16, rot = 0 }) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot * 0.25);
+
+  const r = size * 0.52;
+  const g = ctx.createRadialGradient(-2, -2, 1, 0, 0, r + 2);
+  g.addColorStop(0, "#fef08a");
+  g.addColorStop(0.55, "#f97316");
+  g.addColorStop(1, "#dc2626");
+  ctx.fillStyle = g;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.1;
+
+  // Teardrop molten fireball!
+  ctx.beginPath();
+  ctx.moveTo(0, -r - 4);
+  ctx.quadraticCurveTo(r + 2, -2, r, r * 0.5);
+  ctx.arc(0, r * 0.3, r, 0, Math.PI);
+  ctx.quadraticCurveTo(-r - 2, -2, 0, -r - 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(-2.5, 1, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// ============================================================================
+// ============================================================================
+
+export function drawSlingshot(
+  ctx,
+  { x, y, w = 84, h = 36, boingTimer = 0, flipLeft = false, timeSec = 0 }
+) {
+  ctx.save();
+  const cx = x + w / 2;
+  const baseY = y + h;
+  const dir = flipLeft ? -1 : 1;
+
+  ctx.save();
+  ctx.translate(cx, baseY);
+  if (dir < 0) ctx.scale(-1, 1);
+
+  // 1. Bolted Sky-City launch pedestal base
+  ctx.fillStyle = "#334155";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(-34, -8, 68, 8, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#facc15";
+  [-24, 0, 24].forEach((bx) => {
+    ctx.beginPath();
+    ctx.arc(bx, -4, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 2. Classic Giant Cartoon Y-Shaped Slingshot Fork!
+  const forkGrad = ctx.createLinearGradient(-18, -42, 18, -8);
+  forkGrad.addColorStop(0, "#fbbf24");
+  forkGrad.addColorStop(0.5, "#d97706");
+  forkGrad.addColorStop(1, "#92400e");
+  ctx.fillStyle = forkGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.6;
+  ctx.lineJoin = "round";
+
+  ctx.beginPath();
+  ctx.moveTo(-6, -8);
+  ctx.lineTo(-6, -21);
+  ctx.lineTo(-22, -41);
+  ctx.lineTo(-14, -44);
+  ctx.lineTo(0, -26);
+  ctx.lineTo(14, -44);
+  ctx.lineTo(22, -41);
+  ctx.lineTo(6, -21);
+  ctx.lineTo(6, -8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 3. Stretchy Elastic Slingshot Bands + Launch Pouch!
+  // Pulls way back-down-left when boingTimer > 0, then vibrates with TWANG!
+  const pullU = boingTimer > 0 ? Math.sin((boingTimer / 0.48) * Math.PI) : 0;
+  const vib = boingTimer > 0 ? Math.sin(timeSec * 65) * 4 * pullU : Math.sin(timeSec * 4) * 1.5;
+  const pouchX = boingTimer > 0.24 ? -28 * pullU : 12 * pullU + vib;
+  const pouchY = -36 + (boingTimer > 0.24 ? 14 * pullU : -4 * pullU);
+
+  // Rear fork elastic band
+  ctx.strokeStyle = "#f43f5e";
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-18, -42);
+  ctx.lineTo(pouchX, pouchY);
+  ctx.lineTo(18, -42);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#fda4af";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-18, -42);
+  ctx.lineTo(pouchX, pouchY);
+  ctx.lineTo(18, -42);
+  ctx.stroke();
+
+  // Cushioned launch pouch
+  ctx.fillStyle = "#38bdf8";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.ellipse(pouchX, pouchY, 8.5, 5.5, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Callout label above Slingshot
+  ctx.font = "800 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.textAlign = "center";
+  const tag = boingTimer > 0.12 ? "💥 TWANG!!" : "🎯 SLINGSHOT >>";
+  ctx.fillStyle = boingTimer > 0.12 ? "#fde047" : "#67e8f9";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.8;
+  ctx.strokeText(tag, cx, baseY - 50);
+  ctx.fillText(tag, cx, baseY - 50);
+
+  ctx.restore();
+}
+
+// ============================================================================
+// ============================================================================
+
+export function drawPowerGemPod(
+  ctx,
+  { x, y, w = 58, h = 50, openProgress = 0, isOpened = false, timeSec = 0 }
+) {
+  const cx = x + w / 2;
+  const baseY = y + h;
+  const u = Math.max(0, Math.min(1, isOpened ? Math.max(openProgress, 1) : openProgress));
+
+  ctx.save();
+  ctx.translate(cx, baseY);
+
+  // Golden sky-beam shooting upward when the Pod pops open!
+  if (u > 0.08) {
+    const beamGrad = ctx.createLinearGradient(0, -14, 0, -78);
+    beamGrad.addColorStop(0, `rgba(250, 204, 21, ${0.55 * u})`);
+    beamGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(-14, -14);
+    ctx.lineTo(-28 * u, -78);
+    ctx.lineTo(28 * u, -78);
+    ctx.lineTo(14, -14);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Lower armored sci-fi cradle base bolted to the platform
+  const baseGrad = ctx.createLinearGradient(-26, -18, 26, 0);
+  baseGrad.addColorStop(0, "#334155");
+  baseGrad.addColorStop(0.5, "#64748b");
+  baseGrad.addColorStop(1, "#1e293b");
+  ctx.fillStyle = baseGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(-26, -16, 52, 16, [6, 6, 3, 3]);
+  ctx.fill();
+  ctx.stroke();
+
+  // Glowing power indicator strip on base
+  ctx.fillStyle = u > 0.2 ? "#34d399" : "#38bdf8";
+  ctx.beginPath();
+  ctx.roundRect(-14, -10, 28, 4.5, 2);
+  ctx.fill();
+
+  // Left & Right clam-shell dome doors that swing wide open when stepped on!
+  [-1, 1].forEach((side) => {
+    ctx.save();
+    ctx.translate(side * 22, -16);
+    ctx.rotate(side * u * 1.18);
+
+    const shellGrad = ctx.createLinearGradient(0, -30, side * -22, 0);
+    shellGrad.addColorStop(0, "#facc15");
+    shellGrad.addColorStop(0.55, "#38bdf8");
+    shellGrad.addColorStop(1, "#0284c7");
+    ctx.fillStyle = shellGrad;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(side * 2, -28, side * -22, -30);
+    ctx.lineTo(side * -22, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold trim rivet
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath();
+    ctx.arc(side * -10, -14, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Central keyhole / gem emblem when closed
+  if (u < 0.25) {
+    const pulse = 0.8 + 0.2 * Math.sin(timeSec * 7);
+    ctx.fillStyle = `rgba(254, 240, 138, ${pulse})`;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -35);
+    ctx.lineTo(7, -27);
+    ctx.lineTo(0, -19);
+    ctx.lineTo(-7, -27);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Callout label above Pod
+  ctx.font = "800 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.textAlign = "center";
+  const label = u < 0.2 ? "✨ STEP ON PLATFORM!" : "💎 JETPACK GEM!";
+  ctx.fillStyle = "#fde047";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.8;
+  ctx.strokeText(label, 0, -52);
+  ctx.fillText(label, 0, -52);
+
+  ctx.restore();
+}
+
+export function drawJetpackPowerGem(ctx, { x, y, w = 32, h = 32, timeSec = 0 }) {
+  const cx = x + w / 2;
+  const cy = y + h / 2 + Math.sin(timeSec * 6) * 4;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Rotating golden-cyan starburst aura!
+  ctx.save();
+  ctx.rotate(timeSec * 1.8);
+  ctx.strokeStyle = "rgba(250, 204, 21, 0.7)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
+    ctx.lineTo(Math.cos(a) * 20, Math.sin(a) * 20);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Giant faceted royal-gold & cyber-cyan Power Gem!
+  ctx.shadowColor = "#facc15";
+  ctx.shadowBlur = 14;
+  const g = ctx.createLinearGradient(-13, -15, 13, 15);
+  g.addColorStop(0, "#fef08a");
+  g.addColorStop(0.45, "#38bdf8");
+  g.addColorStop(1, "#ec4899");
+  ctx.fillStyle = g;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(0, -15);
+  ctx.lineTo(13, -4);
+  ctx.lineTo(8, 13);
+  ctx.lineTo(-8, 13);
+  ctx.lineTo(-13, -4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Mini Twin-Jetpack icon gleaming inside the Gem!
+  [-3.2, 3.2].forEach((jx) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(jx - 2, -5, 4, 9, 1.5);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  ctx.restore();
+}
+
+// ============================================================================
+// ============================================================================
+
+export function drawIceCreamDunker(
+  ctx,
+  { x, y, tipAngle = 0, isWarning = false, hasScoopsInside = true, timeSec = 0 }
+) {
+  ctx.save();
+  const jitterX = isWarning ? Math.sin(timeSec * 46) * 3 : 0;
+
+  ctx.save();
+  ctx.translate(x + jitterX, y);
+
+  // Pink-strawberry hover suspension halo
+  ctx.fillStyle = "rgba(244, 114, 182, 0.32)";
+  ctx.beginPath();
+  ctx.ellipse(0, -28, 23, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#334155";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(-18, -32, 36, 10, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Twin side hanger struts
+  ctx.strokeStyle = "#f9a8d4";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-14, -22);
+  ctx.lineTo(-22, 0);
+  ctx.moveTo(14, -22);
+  ctx.lineTo(22, 0);
+  ctx.stroke();
+
+  if (isWarning) {
+    ctx.fillStyle = "#fbcfe8";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.font = "800 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "center";
+    ctx.strokeText("🍦 ICE CREAM DUNKING!", 0, -40);
+    ctx.fillText("🍦 ICE CREAM DUNKING!", 0, -40);
+  }
+
+  ctx.rotate(tipAngle);
+
+  // Giant triple-flavor ice cream scoops (Strawberry, Mint-Chip & Vanilla + Cherry on top!)
+  if (hasScoopsInside) {
+    const scoops = [
+      { cx: -11, cy: -14, r: 9.5, col: "#f472b6" }, // Strawberry pink
+      { cx: 11, cy: -14, r: 9.5, col: "#6ee7b7" }, // Mint green
+      { cx: 0, cy: -20, r: 10.5, col: "#fef3c7" }, // Creamy vanilla
+    ];
+    scoops.forEach((sc) => {
+      ctx.fillStyle = sc.col;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.arc(sc.cx, sc.cy, sc.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+    // Rainbow sprinkles on top scoop!
+    [
+      [-4, -23, "#ef4444"],
+      [3, -22, "#38bdf8"],
+      [-1, -18, "#a855f7"],
+    ].forEach(([sx, sy, scol]) => {
+      ctx.strokeStyle = scol;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx - 2, sy);
+      ctx.lineTo(sx + 2, sy + 1);
+      ctx.stroke();
+    });
+    // Bright red cherry on top!
+    ctx.fillStyle = "#ef4444";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, -31, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Golden Waffle-Cone Parlor Tub Body with criss-cross waffle grid!
+  const wGrad = ctx.createLinearGradient(-24, 0, 24, 0);
+  wGrad.addColorStop(0, "#f59e0b");
+  wGrad.addColorStop(0.45, "#fcd34d");
+  wGrad.addColorStop(1, "#b45309");
+  ctx.fillStyle = wGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.moveTo(-24, -10);
+  ctx.lineTo(24, -10);
+  ctx.lineTo(17, 28);
+  ctx.lineTo(-17, 28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Waffle cone criss-cross lines
+  ctx.strokeStyle = "rgba(146, 64, 14, 0.55)";
+  ctx.lineWidth = 1.5;
+  for (let wx = -14; wx <= 14; wx += 9) {
+    ctx.beginPath();
+    ctx.moveTo(wx - 4, -8);
+    ctx.lineTo(wx + 5, 26);
+    ctx.moveTo(wx + 4, -8);
+    ctx.lineTo(wx - 5, 26);
+    ctx.stroke();
+  }
+
+  // Pink frosting drip rim!
+  ctx.fillStyle = "#f472b6";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.3;
+  ctx.beginPath();
+  ctx.roundRect(-26, -13, 52, 7.5, 3.8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cute mini ice-cream cone badge on front
+  ctx.fillStyle = "#fef3c7";
+  ctx.beginPath();
+  ctx.arc(0, 6, 6, Math.PI, 0);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#d97706";
+  ctx.beginPath();
+  ctx.moveTo(-5.5, 6);
+  ctx.lineTo(5.5, 6);
+  ctx.lineTo(0, 18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  [-21, 21].forEach((px) => {
+    ctx.fillStyle = "#fef08a";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(px, 0, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  ctx.restore();
+  ctx.restore();
+}
+
+export function drawFallingIceCreamScoop(ctx, { x, y, size = 17, rot = 0, flavorIdx = 0 }) {
+  const flavors = ["#f472b6", "#fef3c7", "#6ee7b7"];
+  const col = flavors[Math.abs(flavorIdx) % flavors.length];
+  const r = size * 0.52;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot * 0.35);
+
+  ctx.fillStyle = col;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Scalloped scoop skirt at bottom
+  ctx.beginPath();
+  ctx.arc(-r * 0.55, r * 0.65, r * 0.36, 0, Math.PI * 2);
+  ctx.arc(0, r * 0.72, r * 0.38, 0, Math.PI * 2);
+  ctx.arc(r * 0.55, r * 0.65, r * 0.36, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Colorful sprinkle
+  ctx.strokeStyle = flavorIdx % 2 === 0 ? "#ef4444" : "#38bdf8";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-3, -2);
+  ctx.lineTo(2, -4);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+export function drawIceCreamMound(
+  ctx,
+  { x, y, w = 32, h = 44, hitsLeft = 5, shakeTimer = 0, timeSec = 0 }
+) {
+  ctx.save();
+  const shakeX = shakeTimer > 0 ? Math.sin(timeSec * 65) * 4.5 : 0;
+  const cx = x + w / 2 + shakeX;
+  const baseY = y + h + 4;
+
+  // Giant piled scoops of Strawberry, Vanilla & Mint ice cream + cherry on top!
+  [
+    { ox: -10, oy: -12, r: 16, col: "rgba(244, 114, 182, 0.88)" },
+    { ox: 10, oy: -12, r: 16, col: "rgba(110, 231, 183, 0.88)" },
+    { ox: 0, oy: -28, r: 18, col: "rgba(254, 243, 199, 0.9)" },
+  ].forEach((sc) => {
+    ctx.fillStyle = sc.col;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(cx + sc.ox, baseY + sc.oy, sc.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Cherry on top of the frozen pilot!
+  ctx.fillStyle = "#ef4444";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, baseY - 48, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Tap countdown pill
+  ctx.fillStyle = "rgba(131, 24, 67, 0.92)";
+  ctx.strokeStyle = "#fde047";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.roundRect(cx - 44, y - 28, 88, 20, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fef08a";
+  ctx.font = "800 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(`🍦 TAP ${hitsLeft}x!`, cx, y - 14);
+
+  ctx.restore();
+}
+
+/**
+ * Cartoon 3-eyed volcanic bat-dragon alien with a bubbling mini-volcano crown & flame-tipped wings!
+ */
+export function drawMagmaWingAlien(
+  ctx,
+  { x, y, w = 56, h = 50, facing = -1, timeSec = 0, hurtFlash = false }
+) {
+  ctx.save();
+  const cx = x + w / 2;
+  const cy = y + h / 2 + 3;
+  const flap = Math.sin(timeSec * 13 + x * 0.04) * 8;
+
+  // 1. Rising cartoon smoke puffs & golden sparks from mini-volcano crown!
+  for (let i = 0; i < 2; i++) {
+    const u = ((timeSec * 1.9 + i * 0.5) % 1);
+    const puffY = cy - 20 - u * 13;
+    const puffX = cx + Math.sin(timeSec * 7 + i * 2) * 3.5;
+    ctx.fillStyle = `rgba(251, 146, 60, ${(1 - u) * 0.65})`;
+    ctx.beginPath();
+    ctx.arc(puffX, puffY, 2.5 + u * 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 2. Flapping Flame-Tipped Volcano Wings (Left & Right)
+  [-1, 1].forEach((side) => {
+    const wingGrad = ctx.createLinearGradient(cx, cy - 8, cx + side * 28, cy + flap);
+    wingGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#ea580c");
+    wingGrad.addColorStop(0.65, hurtFlash ? "#fde68a" : "#ef4444");
+    wingGrad.addColorStop(1, "#fde047");
+    ctx.fillStyle = wingGrad;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx + side * 9, cy - 6);
+    ctx.quadraticCurveTo(cx + side * 20, cy - 18 + flap * 0.6, cx + side * 27, cy - 6 + flap);
+    ctx.lineTo(cx + side * 21, cy + 3 + flap * 0.7);
+    ctx.lineTo(cx + side * 24, cy + 10 + flap * 0.5);
+    ctx.quadraticCurveTo(cx + side * 15, cy + 10, cx + side * 9, cy + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // 3. Volcanic Basalt-and-Magma Round Body
+  const bodyGrad = ctx.createLinearGradient(cx, cy - 15, cx, cy + 16);
+  bodyGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#fb923c");
+  bodyGrad.addColorStop(0.55, hurtFlash ? "#fecaca" : "#dc2626");
+  bodyGrad.addColorStop(1, "#7f1d1d");
+  ctx.fillStyle = bodyGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 1, 15.5, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Glowing molten belly cracks
+  ctx.strokeStyle = "#fde047";
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  ctx.moveTo(cx - 6, cy + 9);
+  ctx.lineTo(cx - 1, cy + 6);
+  ctx.lineTo(cx + 5, cy + 10);
+  ctx.stroke();
+
+  // 4. Bubbling Mini-Volcano Crater Crown on Top!
+  ctx.fillStyle = hurtFlash ? "#ffffff" : "#475569";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 9, cy - 11);
+  ctx.lineTo(cx - 5, cy - 20);
+  ctx.lineTo(cx + 5, cy - 20);
+  ctx.lineTo(cx + 9, cy - 11);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Molten lava rim on volcano crown
+  ctx.fillStyle = "#fde047";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - 20, 5, 2.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // 5. Three Planet-Zoola Alien Eyes (matching Stalk-Alien & Kaligater's 3-eye family!)
+  [
+    [-6.5, -2.5, 3.8],
+    [0, -5.5, 4.1],
+    [6.5, -2.5, 3.8],
+  ].forEach(([ox, oy, r]) => {
+    ctx.fillStyle = "#ecfccb";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(cx + ox + facing * 1.4, cy + oy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(cx + ox + facing * 2.2, cy + oy, r * 0.46, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 6. Cheeky Toothy Volcano Grin!
+  const mouthX = cx + facing * 1.5;
+  const mouthY = cy + 4.5;
+  ctx.fillStyle = "#450a0a";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(mouthX, mouthY, 5.5, 0.1, Math.PI - 0.1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Two cute white cartoon fangs
+  ctx.fillStyle = "#ffffff";
+  [-2.6, 2.6].forEach((fx) => {
+    ctx.beginPath();
+    ctx.moveTo(mouthX + fx - 1.5, mouthY + 0.5);
+    ctx.lineTo(mouthX + fx, mouthY + 3.8);
+    ctx.lineTo(mouthX + fx + 1.5, mouthY + 0.5);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+/**
+ */
+export function drawPoisonBanana(ctx, { x, y, w = 32, h = 28, rot = 0, timeSec = 0 }) {
+  ctx.save();
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+
+  // Soft toxic lime-purple aura & rising poison bubbles
+  ctx.fillStyle = "rgba(132, 204, 22, 0.24)";
+  ctx.beginPath();
+  ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (let b = 0; b < 3; b++) {
+    const u = (timeSec * 1.8 + b * 0.34 + x * 0.01) % 1;
+    const bx = cx + Math.sin(timeSec * 5 + b * 2.1) * 9;
+    const by = cy - 6 - u * 16;
+    ctx.fillStyle = b % 2 === 0 ? "rgba(163, 230, 53, 0.85)" : "rgba(192, 132, 252, 0.82)";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(bx, by, 2.2 + (1 - u) * 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+
+  // Curved cartoon Poison Banana crescent body (yellow-green toxic gradient!)
+  const banGrad = ctx.createLinearGradient(-14, -10, 14, 10);
+  banGrad.addColorStop(0, "#a3e635");
+  banGrad.addColorStop(0.55, "#facc15");
+  banGrad.addColorStop(1, "#65a30d");
+  ctx.fillStyle = banGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(-14, -5);
+  ctx.quadraticCurveTo(-2, 15, 14, -4);
+  ctx.quadraticCurveTo(15, -8, 12, -9);
+  ctx.quadraticCurveTo(-1, 4, -11, -9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Dark stem tip
+  ctx.fillStyle = "#3f6212";
+  ctx.beginPath();
+  ctx.roundRect(11, -12, 4.5, 5, 1.5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Purple poison spots + cheeky toxic eyes on banana!
+  ctx.fillStyle = "#a855f7";
+  [
+    [-7, -2, 2.1],
+    [6, -1.5, 2.0],
+  ].forEach(([sx, sy, sr]) => {
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.fillStyle = "#ecfccb";
+  [-2.5, 2.5].forEach((ex) => {
+    ctx.beginPath();
+    ctx.arc(ex, 1.2, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(ex, 1.2, 1.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ecfccb";
+  });
+
+  ctx.restore();
+}
+
+/**
+ */
+export function drawPilotPoisonAura(ctx, { x, y, w = 32, h = 44, timeSec = 0 }) {
+  ctx.save();
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+
+  ctx.strokeStyle = "rgba(132, 204, 22, 0.78)";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, w * 0.62, h * 0.56, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  for (let i = 0; i < 4; i++) {
+    const u = (timeSec * 2.1 + i * 0.25) % 1;
+    const bx = cx + Math.sin(timeSec * 7 + i * 1.7) * 12;
+    const by = y + h * 0.6 - u * (h + 14);
+    ctx.fillStyle = i % 2 === 0 ? "#a3e635" : "#c084fc";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(bx, by, 2.5 + (1 - u) * 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "rgba(20, 83, 45, 0.92)";
+  ctx.strokeStyle = "#a3e635";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.roundRect(cx - 42, y - 26, 84, 18, 9);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#ecfccb";
+  ctx.font = "800 9.5px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("🍌☠️ POISONED!", cx, y - 13.5);
+
+  ctx.restore();
+}
+
+/**
+ */
+export function drawBalloonAnchor(
+  ctx,
+  { pivotX, pivotY, ropeLen = 128, angle = 0, timeSec = 0 }
+) {
+  ctx.save();
+  const bobY = Math.sin(timeSec * 3.1 + pivotX * 0.02) * 3;
+  const px = pivotX;
+  const py = pivotY + bobY;
+  const ax = px + Math.sin(angle) * ropeLen;
+  const ay = py + Math.cos(angle) * ropeLen;
+
+  // 1. Taut Hanging Chain Links from Balloon Ring to Anchor Shackle!
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  ctx.lineTo(ax, ay - 16);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  ctx.lineTo(ax, ay - 16);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 2. Striped Cartoon Sky Balloon floating at top!
+  const balY = py - 30;
+  const balGrad = ctx.createRadialGradient(px - 8, balY - 8, 4, px, balY, 28);
+  balGrad.addColorStop(0, "#fef08a");
+  balGrad.addColorStop(0.45, "#f43f5e");
+  balGrad.addColorStop(1, "#be123c");
+  ctx.fillStyle = balGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(px, balY, 24, 27, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Golden vertical balloon stripe
+  ctx.fillStyle = "#facc15";
+  ctx.beginPath();
+  ctx.ellipse(px, balY, 9.5, 26.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Balloon specular shine
+  ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+  ctx.beginPath();
+  ctx.ellipse(px - 11, balY - 9, 3.5, 7, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Little brass harness ring under balloon
+  ctx.fillStyle = "#f59e0b";
+  ctx.beginPath();
+  ctx.roundRect(px - 7, py - 5, 14, 7, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // 3. Heavy Cartoon Iron Ship Anchor swinging at end of chain!
+  ctx.save();
+  ctx.translate(ax, ay);
+  ctx.rotate(-angle * 0.92);
+
+  ctx.fillStyle = "#334155";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.6;
+  ctx.lineJoin = "round";
+
+  // Top anchor ring
+  ctx.beginPath();
+  ctx.arc(0, -17, 5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Horizontal crossbar stock
+  ctx.beginPath();
+  ctx.roundRect(-13, -11, 26, 5.5, 2.5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Vertical iron shank
+  ctx.beginPath();
+  ctx.roundRect(-3.5, -13, 7, 27, 2.5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Curved horned anchor flukes at bottom!
+  ctx.lineWidth = 6.5;
+  ctx.strokeStyle = INK;
+  ctx.beginPath();
+  ctx.arc(0, 2, 16, 0.22 * Math.PI, 0.78 * Math.PI);
+  ctx.stroke();
+
+  ctx.lineWidth = 3.8;
+  ctx.strokeStyle = "#475569";
+  ctx.beginPath();
+  ctx.arc(0, 2, 16, 0.22 * Math.PI, 0.78 * Math.PI);
+  ctx.stroke();
+
+  // Sharp left & right triangular fluke tips!
+  ctx.lineWidth = 2.3;
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = "#64748b";
+  [-1, 1].forEach((side) => {
+    ctx.beginPath();
+    ctx.moveTo(side * 12, 11);
+    ctx.lineTo(side * 21, 3);
+    ctx.lineTo(side * 17, 15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  ctx.restore();
+  ctx.restore();
+}
+
+/**
+ */
+export function drawRobotCannon(
+  ctx,
+  { x, y, w = 56, h = 48, facing = -1, recoil = 0, timeSec = 0, hurtFlash = false }
+) {
+  ctx.save();
+  const dir = facing >= 0 ? 1 : -1;
+  const cx = x + w / 2;
+  const baseY = y + h;
+
+  // 1. Armored Tracked Turret Base sitting flush on platform
+  ctx.fillStyle = hurtFlash ? "#ffffff" : "#334155";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(cx - 22, baseY - 14, 44, 14, 7);
+  ctx.fill();
+  ctx.stroke();
+
+  // Three metallic tread wheels
+  ctx.fillStyle = "#94a3b8";
+  [-13, 0, 13].forEach((wx) => {
+    ctx.beginPath();
+    ctx.arc(cx + wx, baseY - 7, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // 2. Recoiling Heavy Flanged Cannon Barrel!
+  const kick = recoil * 7;
+  const bx = cx + dir * (6 - kick);
+  const by = baseY - 27;
+  ctx.save();
+  ctx.translate(bx, by);
+  if (dir < 0) ctx.scale(-1, 1);
+
+  const barGrad = ctx.createLinearGradient(0, -8, 0, 8);
+  barGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#64748b");
+  barGrad.addColorStop(0.5, hurtFlash ? "#e2e8f0" : "#1e293b");
+  barGrad.addColorStop(1, "#0f172a");
+  ctx.fillStyle = barGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(0, -7, 23, 14, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Flared orange-gold muzzle ring
+  ctx.fillStyle = "#f97316";
+  ctx.beginPath();
+  ctx.roundRect(19, -9, 6, 18, 2.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // 3. Riveted Robot Turret Head & Glowing Red LED Visor!
+  const headGrad = ctx.createLinearGradient(cx, y + 6, cx, baseY - 12);
+  headGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#94a3b8");
+  headGrad.addColorStop(1, hurtFlash ? "#cbd5e1" : "#475569");
+  ctx.fillStyle = headGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(cx - 17, baseY - 38, 34, 25, [12, 12, 5, 5]);
+  ctx.fill();
+  ctx.stroke();
+
+  // Blinking red robot antenna on top
+  ctx.beginPath();
+  ctx.moveTo(cx, baseY - 38);
+  ctx.lineTo(cx, baseY - 45);
+  ctx.stroke();
+  ctx.fillStyle = Math.sin(timeSec * 9) > 0 ? "#ef4444" : "#fde047";
+  ctx.beginPath();
+  ctx.arc(cx, baseY - 46, 3.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Robot LED Scanner Visor facing pilot
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.roundRect(cx - 11 + dir * 3, baseY - 32, 22, 9, 4);
+  ctx.fill();
+
+  ctx.fillStyle = "#f43f5e";
+  ctx.beginPath();
+  ctx.arc(cx + dir * 5, baseY - 27.5, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+export function drawRobotCannonball(ctx, { x, y, vx = -240, timeSec = 0 }) {
+  ctx.save();
+  const dir = vx >= 0 ? 1 : -1;
+
+  // Sizzling spark trail behind cannonball
+  ctx.fillStyle = "#fde047";
+  for (let i = 1; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.arc(
+      x - dir * (7 + i * 5),
+      y + Math.sin(timeSec * 36 + i) * 2.5,
+      3.2 - i * 0.8,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  }
+
+  // Heavy dark-iron cannonball sphere
+  const ballGrad = ctx.createRadialGradient(x - 3, y - 3, 1.5, x, y, 9);
+  ballGrad.addColorStop(0, "#64748b");
+  ballGrad.addColorStop(0.6, "#1e293b");
+  ballGrad.addColorStop(1, "#0f172a");
+  ctx.fillStyle = ballGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(x, y, 8.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Glowing red robot core dot + white shine
+  ctx.fillStyle = "#f43f5e";
+  ctx.beginPath();
+  ctx.arc(x + dir * 2, y, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+  ctx.beginPath();
+  ctx.arc(x - 3, y - 3, 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/**
+ */
+export function drawEarthMeteorIntro(
+  ctx,
+  { width = 960, height = 540, t = 0, pilot, stars = [], timeSec = 0 }
+) {
+  ctx.save();
+  const exploded = t >= 1.25;
+
+  // 1. Deep Cosmic Starfield Backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, height);
+  bg.addColorStop(0, "#020617");
+  bg.addColorStop(0.55, "#0f172a");
+  bg.addColorStop(1, "#1e1b4b");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+  stars.forEach((s) => {
+    ctx.fillRect(s.x % width, s.y % height, s.size, s.size);
+  });
+
+  // 2. Destination: Glowing Planet Zoola waiting down in the bottom-right!
+  const zoolaX = 785;
+  const zoolaY = 432;
+  const zGlow = ctx.createRadialGradient(zoolaX, zoolaY, 18, zoolaX, zoolaY, 108);
+  zGlow.addColorStop(0, "rgba(45, 212, 191, 0.45)");
+  zGlow.addColorStop(1, "rgba(45, 212, 191, 0)");
+  ctx.fillStyle = zGlow;
+  ctx.beginPath();
+  ctx.arc(zoolaX, zoolaY, 108, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Planet Zoola ring + sphere
+  ctx.strokeStyle = "#a78bfa";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.ellipse(zoolaX, zoolaY, 92, 22, -0.22, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const zGrad = ctx.createRadialGradient(zoolaX - 18, zoolaY - 18, 8, zoolaX, zoolaY, 58);
+  zGrad.addColorStop(0, "#5eead4");
+  zGrad.addColorStop(0.55, "#0d9488");
+  zGrad.addColorStop(1, "#312e81");
+  ctx.fillStyle = zGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(zoolaX, zoolaY, 56, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fef08a";
+  ctx.font = "900 13px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("🪐 PLANET ZOOLA", zoolaX, zoolaY + 76);
+
+  // 3. Planet Earth (Intact in Act 1, Exploding into Chunks & Shockwaves in Act 2 & 3!)
+  const earthX = 255;
+  const earthY = 205;
+  if (!exploded) {
+    // Blue ocean globe
+    const eGrad = ctx.createRadialGradient(earthX - 22, earthY - 22, 10, earthX, earthY, 76);
+    eGrad.addColorStop(0, "#60a5fa");
+    eGrad.addColorStop(0.65, "#2563eb");
+    eGrad.addColorStop(1, "#1e3a8a");
+    ctx.fillStyle = eGrad;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(earthX, earthY, 74, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cartoon green continents
+    ctx.fillStyle = "#22c55e";
+    ctx.strokeStyle = "#14532d";
+    ctx.lineWidth = 1.8;
+    [
+      [-28, -22, 26, 18, 0.3],
+      [18, -10, 22, 28, -0.25],
+      [-14, 24, 24, 15, 0.15],
+    ].forEach(([ox, oy, rx, ry, rot]) => {
+      ctx.beginPath();
+      ctx.ellipse(earthX + ox, earthY + oy, rx, ry, rot, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // White cloud wisps
+    ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+    ctx.beginPath();
+    ctx.roundRect(earthX - 42, earthY - 6, 44, 9, 5);
+    ctx.roundRect(earthX + 4, earthY - 38, 38, 8, 4);
+    ctx.fill();
+
+    ctx.fillStyle = "#bae6fd";
+    ctx.font = "900 13px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText("🌍 EARTH", earthX, earthY + 95);
+
+    // Blazing Giant Doomsday Meteor streaking toward Earth!
+    const u = Math.min(1, t / 1.25);
+    const mx = 52 + u * (earthX - 46 - 52);
+    const my = 42 + u * (earthY - 34 - 42);
+
+    // Roaring fiery meteor tail
+    const tailGrad = ctx.createLinearGradient(mx, my, mx - 120, my - 95);
+    tailGrad.addColorStop(0, "rgba(251, 146, 60, 0.95)");
+    tailGrad.addColorStop(0.5, "rgba(239, 68, 68, 0.65)");
+    tailGrad.addColorStop(1, "rgba(254, 240, 138, 0)");
+    ctx.fillStyle = tailGrad;
+    ctx.beginPath();
+    ctx.moveTo(mx + 14, my - 18);
+    ctx.lineTo(mx - 125, my - 98);
+    ctx.lineTo(mx - 18, my + 18);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#78350f";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(mx, my, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f97316";
+    ctx.beginPath();
+    ctx.arc(mx - 8, my - 6, 7, 0, Math.PI * 2);
+    ctx.arc(mx + 9, my + 7, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Act 2 & 3: Earth Explodes into Glowing Magma Core, Shockwave Ring & Continent Chunks!
+    const boomT = t - 1.25;
+    const ringR = Math.min(260, 48 + boomT * 185);
+    ctx.strokeStyle = `rgba(253, 224, 71, ${Math.max(0, 1 - boomT * 0.55)})`;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(earthX, earthY, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Fiery explosion starburst at Earth's former spot
+    const coreAlpha = Math.max(0.18, 1 - boomT * 0.35);
+    ctx.fillStyle = `rgba(249, 115, 22, ${coreAlpha})`;
+    ctx.beginPath();
+    for (let k = 0; k < 16; k++) {
+      const ang = (k * Math.PI) / 8 + boomT * 3;
+      const r = (k % 2 === 0 ? 64 : 28) * Math.max(0.45, 1 - boomT * 0.18);
+      const sx = earthX + Math.cos(ang) * r;
+      const sy = earthY + Math.sin(ang) * r;
+      if (k === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Flying Earth continent & rock chunks!
+    for (let c = 0; c < 8; c++) {
+      const ang = c * 0.78 + 0.3;
+      const dist = 34 + boomT * (95 + (c % 3) * 28);
+      const cx = earthX + Math.cos(ang) * dist;
+      const cy = earthY + Math.sin(ang) * dist;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(boomT * (c % 2 === 0 ? 4 : -4));
+      ctx.fillStyle = c % 2 === 0 ? "#22c55e" : "#3b82f6";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(-12, -9, 24, 18, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (boomT < 1.3) {
+      ctx.font = "900 22px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4;
+      ctx.fillStyle = "#fde047";
+      ctx.strokeText("💥 KABOOM!! EARTH EXPLODED!", earthX + 10, earthY - 78);
+      ctx.fillText("💥 KABOOM!! EARTH EXPLODED!", earthX + 10, earthY - 78);
+    }
+  }
+
+  // 4. Pilot: Standing on Earth in Act 1, then tumbling ALL THE WAY across space to Planet Zoola!
+  if (pilot) {
+    if (!exploded) {
+      drawPilotSprite(ctx, {
+        x: earthX - 18,
+        y: earthY - 122,
+        facing: 1,
+        pilot,
+        jetting: false,
+        walkPhase: timeSec * 5,
+        scale: 1.45,
+      });
+    } else {
+      const fallU = Math.min(1, (t - 1.25) / 2.55);
+      const px = earthX + (zoolaX - 18 - earthX) * fallU;
+      const py =
+        earthY - 95 + (zoolaY - 38 - (earthY - 95)) * fallU - Math.sin(fallU * Math.PI) * 95;
+
+      // Speed lines behind tumbling pilot!
+      ctx.strokeStyle = "rgba(103, 232, 249, 0.7)";
+      ctx.lineWidth = 2.2;
+      for (let s = -1; s <= 1; s++) {
+        ctx.beginPath();
+        ctx.moveTo(px - 22, py + s * 10 - 12);
+        ctx.lineTo(px - 54, py + s * 10 - 30);
+        ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(px + 20, py + 28);
+      ctx.rotate(fallU * Math.PI * 6.5);
+      drawPilotSprite(ctx, {
+        x: -22,
+        y: -30,
+        facing: 1,
+        pilot,
+        jetting: false,
+        walkPhase: timeSec * 10,
+        scale: 1.4,
+      });
+      ctx.restore();
+    }
+  }
+
+  // 5. Story Header & Skip Banner
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+  ctx.strokeStyle = exploded ? "#fb923c" : "#38bdf8";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(70, 16, width - 140, 84, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  const pName = pilot ? pilot.name.toUpperCase() : "PILOT";
+  ctx.fillStyle = exploded ? "#fde047" : "#67e8f9";
+  ctx.font = "900 21px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(
+    exploded
+      ? `☄️ EARTH EXPLODED! ${pName} IS FALLING TO PLANET ZOOLA!!`
+      : `🌍 ${pName} WAS CHILLING ON EARTH WHEN... WATCH OUT!!`,
+    width / 2,
+    50
+  );
+
+  ctx.fillStyle = "#f1f5f9";
+  ctx.font = "700 14px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(
+    exploded
+      ? "Tumbling all the way through space toward Planet Zoola — get your Jetpack & Laser ready!"
+      : "A GIANT METEOR IS HEADING STRAIGHT FOR EARTH!",
+    width / 2,
+    80
+  );
+
+  ctx.fillStyle = "rgba(8, 47, 73, 0.92)";
+  ctx.strokeStyle = "#fde047";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(width / 2 - 155, 486, 310, 34, 17);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fef08a";
+  ctx.font = "800 13.5px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText("Press SPACE or ENTER to Land on Zoola!", width / 2, 508);
+
+  ctx.restore();
+}
+
+/**
+ */
+export function drawSkyFallArrival(
+  ctx,
+  { x, y, w = 108, h = 76, groundY = 460, pilotInside = null, bannerText, timeSec = 0 }
+) {
+  ctx.save();
+  const craterCx = x + w * 0.55;
+
+  // Always draw the smoking cartoon Sky-Fall Impact Crater once pilot reaches ground (or when parked)
+  if (!pilotInside || y + h >= groundY - 24) {
+    ctx.fillStyle = "#0f172a";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(craterCx, groundY + 2, 44, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing cyan-amber impact rim stones
+    ctx.fillStyle = "#334155";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    [-38, -22, 22, 38].forEach((ox, idx) => {
+      ctx.beginPath();
+      ctx.roundRect(craterCx + ox - 7, groundY - 7 - (idx % 2) * 3, 14, 9, 3);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Gentle rising impact smoke wisps
+    for (let i = 0; i < 2; i++) {
+      const u = (timeSec * 1.3 + i * 0.5) % 1;
+      ctx.fillStyle = `rgba(203, 213, 225, ${(1 - u) * 0.48})`;
+      ctx.beginPath();
+      ctx.arc(
+        craterCx - 8 + i * 16 + Math.sin(timeSec * 4 + i) * 4,
+        groundY - 8 - u * 26,
+        4 + u * 5,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+  }
+
+  // Falling Pilot plummeting straight down out of the sky!
+  if (pilotInside) {
+    const px = craterCx;
+    const py = y + h * 0.5;
+
+    // Fiery re-entry & sky-fall speed lines above pilot!
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 2.8;
+    ctx.lineCap = "round";
+    [-16, 0, 16].forEach((ox, idx) => {
+      ctx.beginPath();
+      ctx.moveTo(px + ox, py - 24);
+      ctx.lineTo(px + ox, py - 68 - (idx === 1 ? 16 : 0));
+      ctx.stroke();
+    });
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(timeSec * 12);
+    drawPilotSprite(ctx, {
+      x: -16,
+      y: -22,
+      w: 32,
+      h: 44,
+      facing: 1,
+      pilot: pilotInside,
+      jetting: false,
+      walkPhase: timeSec * 12,
+      scale: 1.15,
+    });
+    ctx.restore();
+  }
+
+  if (bannerText) {
+    ctx.font = "800 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    const tw = ctx.measureText(bannerText).width + 20;
+    const bx = craterCx - tw / 2;
+    const by = (pilotInside ? Math.max(24, y - 16) : groundY - 42);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, tw, 21, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fef08a";
+    ctx.textAlign = "center";
+    ctx.fillText(bannerText, craterCx, by + 14.5);
+  }
+
+  ctx.restore();
+}
+
+/**
+ */
+export function drawDooshaBackdrop(ctx, { width = 960, height = 540, cameraX = 0, timeSec = 0 }) {
+  ctx.save();
+
+  // Shimmering Rainbow-Gold Cosmic Aurora Ribbons across the sky!
+  const auroraColors = [
+    "rgba(45, 212, 191, 0.18)",
+    "rgba(168, 85, 247, 0.18)",
+    "rgba(250, 204, 21, 0.14)",
+  ];
+  auroraColors.forEach((col, aIdx) => {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 22;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let sx = -40; sx <= width + 40; sx += 60) {
+      const sy =
+        95 +
+        aIdx * 34 +
+        Math.sin((sx + cameraX * 0.12) * 0.009 + timeSec * 1.6 + aIdx) * 24;
+      if (sx === -40) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+  });
+
+  // Twin Ringed Planet Doosha Moons
+  const moonX = width - 150 - ((cameraX * 0.04) % 180);
+  ctx.strokeStyle = "rgba(253, 224, 71, 0.55)";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.ellipse(moonX, 92, 54, 14, -0.25, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(244, 114, 182, 0.65)";
+  ctx.beginPath();
+  ctx.arc(moonX, 92, 28, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Everything-Horizon Silhouettes: Volcanoes (Zoola) + Crystal Spires (Shelin) + Windmills (Micross) + Sky-Towers (Skyshymy)!
+  const span = width + 320;
+  for (let i = 0; i < 8; i++) {
+    const hx = (((i * 165 - cameraX * 0.22) % span) + span) % span - 160;
+    const kind = i % 4;
+    if (kind === 0) {
+      // Volcano silhouette
+      ctx.fillStyle = "rgba(30, 27, 75, 0.65)";
+      ctx.beginPath();
+      ctx.moveTo(hx, height);
+      ctx.lineTo(hx + 38, height - 118);
+      ctx.lineTo(hx + 66, height - 118);
+      ctx.lineTo(hx + 104, height);
+      ctx.closePath();
+      ctx.fill();
+    } else if (kind === 1) {
+      // Floating Sky-Tower island
+      const ty = 215 + (i % 2) * 32;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.62)";
+      ctx.fillRect(hx + 18, ty - 72, 34, 72);
+      ctx.fillStyle = "rgba(250, 204, 21, 0.55)";
+      for (let wy = ty - 62; wy < ty - 10; wy += 14) {
+        ctx.fillRect(hx + 25, wy, 7, 6);
+        ctx.fillRect(hx + 38, wy, 7, 6);
+      }
+      ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
+      ctx.beginPath();
+      ctx.arc(hx + 35, ty, 28, 0, Math.PI);
+      ctx.fill();
+    } else if (kind === 2) {
+      // Spinning Micross Windmill
+      const wx = hx + 44;
+      const wy = height - 135;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(wx, height);
+      ctx.lineTo(wx, wy);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.rotate(timeSec * 2.4 + i);
+      ctx.strokeStyle = "rgba(103, 232, 249, 0.5)";
+      ctx.lineWidth = 3;
+      for (let b = 0; b < 3; b++) {
+        ctx.rotate((Math.PI * 2) / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -34);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else {
+      // Shelin Crystal Spire
+      ctx.fillStyle = "rgba(88, 28, 135, 0.55)";
+      ctx.beginPath();
+      ctx.moveTo(hx + 16, height);
+      ctx.lineTo(hx + 46, height - 132);
+      ctx.lineTo(hx + 76, height);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+}
+
+export function drawDooshaStarOrb(ctx, { x, y, w = 26, h = 26, timeSec = 0 }) {
+  ctx.save();
+  const bob = Math.sin(timeSec * 5.8 + x * 0.02) * 3.5;
+  const cx = x + w / 2;
+  const cy = y + h / 2 + bob;
+
+  ctx.fillStyle = "rgba(250, 204, 21, 0.3)";
+  ctx.beginPath();
+  ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Orbiting rainbow ring
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 14, 5.5, timeSec * 3.2, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 6-pointed Golden-Magenta Doosha Super Star
+  ctx.fillStyle = "#fde047";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  for (let i = 0; i < 12; i++) {
+    const ang = (i * Math.PI) / 6 - Math.PI / 2;
+    const r = i % 2 === 0 ? 12 : 5.5;
+    const sx = cx + Math.cos(ang) * r;
+    const sy = cy + Math.sin(ang) * r;
+    if (i === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#f43f5e";
+  ctx.beginPath();
+  ctx.arc(cx, cy, 3.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+export function drawDooshaCruiser(
+  ctx,
+  {
+    x,
+    y,
+    w = 112,
+    h = 68,
+    pilotInside = null,
+    driveOffsetX = 0,
+    isDriving = false,
+    bannerText,
+    timeSec = 0,
+  }
+) {
+  ctx.save();
+  const rx = x + driveOffsetX;
+  const bob = Math.sin(timeSec * 6.5) * 2.5;
+  const hy = y + bob;
+
+  // Twin Rainbow Booster Flames at rear!
+  const flameLen = isDriving ? 26 + Math.sin(timeSec * 42) * 8 : 11 + Math.sin(timeSec * 20) * 3;
+  ctx.fillStyle = "#f43f5e";
+  ctx.beginPath();
+  ctx.moveTo(rx + 8, hy + 28);
+  ctx.lineTo(rx - flameLen, hy + 35);
+  ctx.lineTo(rx + 8, hy + 42);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#fde047";
+  ctx.beginPath();
+  ctx.moveTo(rx + 8, hy + 31);
+  ctx.lineTo(rx - flameLen * 0.62, hy + 35);
+  ctx.lineTo(rx + 8, hy + 39);
+  ctx.closePath();
+  ctx.fill();
+
+  // Pilot waving inside Bubble Cockpit
+  if (pilotInside) {
+    drawPilotSprite(ctx, {
+      x: rx + 42,
+      y: hy + 4,
+      w: 28,
+      h: 38,
+      facing: 1,
+      pilot: pilotInside,
+      jetting: false,
+      scale: 0.85,
+    });
+  }
+
+  // Translucent Gold-Cyan Bubble Canopy
+  ctx.fillStyle = "rgba(186, 230, 253, 0.5)";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(rx + 28, hy + 30);
+  ctx.quadraticCurveTo(rx + 56, hy + 2, rx + 84, hy + 30);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Sleek Golden-Violet Doosha Super-Cruiser Hull
+  const hullGrad = ctx.createLinearGradient(rx, hy + 26, rx + w, hy + 50);
+  hullGrad.addColorStop(0, "#facc15");
+  hullGrad.addColorStop(0.5, "#ec4899");
+  hullGrad.addColorStop(1, "#6366f1");
+  ctx.fillStyle = hullGrad;
+  ctx.beginPath();
+  ctx.roundRect(rx + 8, hy + 28, w - 12, 22, [10, 18, 10, 10]);
+  ctx.fill();
+  ctx.stroke();
+
+  // Glowing Hover-Pods underneath
+  [rx + 28, rx + w - 28].forEach((px) => {
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.ellipse(px, hy + 53, 14, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  const label =
+    bannerText !== undefined
+      ? bannerText
+      : !pilotInside
+        ? "🌌 DOOSHA CRUISER!"
+        : null;
+  if (label) {
+    ctx.font = "800 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    const tw = ctx.measureText(label).width + 20;
+    const bx = rx + w / 2 - tw / 2;
+    const by = hy - 20;
+    ctx.fillStyle = "rgba(30, 27, 75, 0.94)";
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, tw, 21, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fef08a";
+    ctx.textAlign = "center";
+    ctx.fillText(label, rx + w / 2, by + 14.5);
+  }
+
+  ctx.restore();
+}
+
+export function drawDooshadonBoss(
+  ctx,
+  {
+    x,
+    y,
+    w = 186,
+    h = 170,
+    facing = -1,
+    aiCallout = null,
+    timeSec = 0,
+    hurtFlash = false,
+    jumpState = "PATROL",
+  }
+) {
+  ctx.save();
+  const dir = facing >= 0 ? 1 : -1;
+  const cx = x + w / 2;
+  const squash = jumpState === "CROUCH" ? 10 : 0;
+  const cy = y + h / 2 + 6 + squash * 0.4;
+  const flap = Math.sin(timeSec * 9.5) * 10;
+
+  // 1. Twin Cosmic Dragon-Titan Wings (fusing Skytitan + Magma-Wing!)
+  [-1, 1].forEach((side) => {
+    const wGrad = ctx.createLinearGradient(cx, cy - 25, cx + side * 94, cy - 45 + flap);
+    wGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#a855f7");
+    wGrad.addColorStop(0.55, hurtFlash ? "#fde68a" : "#ec4899");
+    wGrad.addColorStop(1, "#fde047");
+    ctx.fillStyle = wGrad;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx + side * 34, cy - 18);
+    ctx.lineTo(cx + side * 92, cy - 46 + flap);
+    ctx.lineTo(cx + side * 78, cy + 4 + flap * 0.6);
+    ctx.lineTo(cx + side * 88, cy + 26 + flap * 0.4);
+    ctx.lineTo(cx + side * 36, cy + 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // 2. Whipping Storm Tentacles underneath (fusing Tornadex!)
+  ctx.strokeStyle = "#22d3ee";
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  [-32, -12, 12, 32].forEach((ox, idx) => {
+    const sway = Math.sin(timeSec * 8 + idx * 1.4) * 10;
+    ctx.beginPath();
+    ctx.moveTo(cx + ox, cy + 38);
+    ctx.quadraticCurveTo(cx + ox + sway, cy + 58, cx + ox - sway * 0.6, cy + 74);
+    ctx.stroke();
+  });
+
+  // 3. Armored Golden-Violet Emperor Body
+  const bodyGrad = ctx.createRadialGradient(cx - 12, cy - 16, 12, cx, cy, 58);
+  bodyGrad.addColorStop(0, hurtFlash ? "#ffffff" : "#38bdf8");
+  bodyGrad.addColorStop(0.55, hurtFlash ? "#e2e8f0" : "#7c3aed");
+  bodyGrad.addColorStop(1, "#312e81");
+  ctx.fillStyle = bodyGrad;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 54, 46 - squash * 0.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // 4. Golden 3-Spire Emperor Crown + Kaligater Eye-Stalks!
+  ctx.fillStyle = "#facc15";
+  ctx.beginPath();
+  ctx.moveTo(cx - 28, cy - 40);
+  ctx.lineTo(cx - 22, cy - 66);
+  ctx.lineTo(cx - 8, cy - 48);
+  ctx.lineTo(cx, cy - 72);
+  ctx.lineTo(cx + 8, cy - 48);
+  ctx.lineTo(cx + 22, cy - 66);
+  ctx.lineTo(cx + 28, cy - 40);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 5. Five Fierce Glowing Eyes + Snoolo Fang Grin!
+  [
+    [-26, -10, 8],
+    [-12, -20, 8.5],
+    [0, -12, 10],
+    [12, -20, 8.5],
+    [26, -10, 8],
+  ].forEach(([ox, oy, r]) => {
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath();
+    ctx.arc(cx + ox + dir * 3, cy + oy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath();
+    ctx.arc(cx + ox + dir * 5, cy + oy, r * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Fang-lined roar mouth
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.roundRect(cx - 26 + dir * 4, cy + 8, 52, 20, 9);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  for (let f = -18; f <= 18; f += 12) {
+    ctx.beginPath();
+    ctx.moveTo(cx + f + dir * 4 - 4, cy + 8);
+    ctx.lineTo(cx + f + dir * 4, cy + 18);
+    ctx.lineTo(cx + f + dir * 4 + 4, cy + 8);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Boss Nameplate + AI Callout
+  const banner = aiCallout || "👑 EMPEROR DOOSHADON";
+  ctx.font = "900 12px -apple-system, BlinkMacSystemFont, sans-serif";
+  const tw = ctx.measureText(banner).width + 22;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+  ctx.strokeStyle = "#fde047";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cx - tw / 2, y - 22, tw, 22, 9);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#fef08a";
+  ctx.textAlign = "center";
+  ctx.fillText(banner, cx, y - 7);
 
   ctx.restore();
 }

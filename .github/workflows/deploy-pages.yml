@@ -1,4 +1,4 @@
-name: Deploy Jet Laser to GitHub Pages
+name: Deploy Games to GitHub Pages
 
 on:
   push:
@@ -28,8 +28,9 @@ jobs:
       - name: Stage static site bundle
         run: |
           mkdir -p _site
-          cp index.html styles.css .nojekyll _site/
+          cp index.html jetlaser.html themepark.html styles.css themepark.css .nojekyll _site/
           cp -R src _site/src
+          cp -R vendor _site/vendor
 
       - name: Package downloadable offline HTML5 zip for GitHub Releases
         if: startsWith(github.ref, 'refs/tags/v')
@@ -45,7 +46,7 @@ jobs:
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release upload "${GITHUB_REF_NAME}" "JetLaser-${GITHUB_REF_NAME}.zip" --clobber
           else
-            gh release create "${GITHUB_REF_NAME}" "JetLaser-${GITHUB_REF_NAME}.zip"               --title "Jet Laser ${GITHUB_REF_NAME}"               --generate-notes
+            gh release create "${GITHUB_REF_NAME}" "JetLaser-${GITHUB_REF_NAME}.zip"               --title "Jet Laser & Theme Park Dream Park ${GITHUB_REF_NAME}"               --generate-notes
           fi
 
       - name: Configure GitHub Pages

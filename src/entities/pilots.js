@@ -48,6 +48,8 @@ export function drawPilotSprite(ctx, {
   facing = 1,
   pilot = PILOTS[0],
   jetting = false,
+  jetpackDestroyed = false,
+  extraJetpack = false,
   walkPhase = 0,
   hurtFlash = false,
   scale = 1,
@@ -65,35 +67,67 @@ export function drawPilotSprite(ctx, {
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
 
-  [-16.5, -11].forEach((tx, idx) => {
-    ctx.fillStyle = "#e2e8f0";
+  if (jetpackDestroyed) {
+    ctx.fillStyle = "#475569";
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
-    roundRect(ctx, tx, -9, 6.5, 20, 3, true, true);
+    roundRect(ctx, -12.5, -5, 5, 11, 2, true, true);
 
-    ctx.fillStyle = pilot.visorColor;
-    ctx.fillRect(tx + 1.5, -3, 3.5, 8);
-
-    // Twin nozzles & dual flames!
-    if (jetting) {
-      const flicker = 8 + Math.random() * 10 + idx * 2;
-      ctx.fillStyle = pilot.jetOuter;
+    // Jagged bent wire + tiny golden electric spark on back
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(-12.5, -1);
+    ctx.lineTo(-16, -3.5);
+    ctx.lineTo(-14.5, 1.5);
+    ctx.lineTo(-17.5, 3);
+    ctx.stroke();
+  } else {
+    if (extraJetpack) {
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.9;
       ctx.beginPath();
-      ctx.moveTo(tx, 12);
-      ctx.lineTo(tx + 6.5, 12);
-      ctx.lineTo(tx + 3.25, 12 + flicker);
+      ctx.moveTo(-15, -6);
+      ctx.lineTo(-24, -1);
+      ctx.lineTo(-22, 6);
+      ctx.lineTo(-15, 5);
       ctx.closePath();
       ctx.fill();
-
-      ctx.fillStyle = pilot.jetInner;
-      ctx.beginPath();
-      ctx.moveTo(tx + 1.4, 12);
-      ctx.lineTo(tx + 5.1, 12);
-      ctx.lineTo(tx + 3.25, 12 + flicker * 0.6);
-      ctx.closePath();
-      ctx.fill();
+      ctx.stroke();
     }
-  });
+
+    const tanks = extraJetpack ? [-21, -16, -11] : [-16.5, -11];
+    tanks.forEach((tx, idx) => {
+      ctx.fillStyle = extraJetpack && idx === 0 ? "#fde047" : "#e2e8f0";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      roundRect(ctx, tx, -9, 6.2, 20, 3, true, true);
+
+      ctx.fillStyle = extraJetpack && idx === 0 ? "#a855f7" : pilot.visorColor;
+      ctx.fillRect(tx + 1.4, -3, 3.4, 8);
+
+      // Thruster nozzles & flames!
+      if (jetting) {
+        const flicker = 8 + Math.random() * 10 + idx * 2;
+        ctx.fillStyle = extraJetpack && idx === 0 ? "#a855f7" : pilot.jetOuter;
+        ctx.beginPath();
+        ctx.moveTo(tx, 12);
+        ctx.lineTo(tx + 6.2, 12);
+        ctx.lineTo(tx + 3.1, 12 + flicker);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = pilot.jetInner;
+        ctx.beginPath();
+        ctx.moveTo(tx + 1.3, 12);
+        ctx.lineTo(tx + 4.9, 12);
+        ctx.lineTo(tx + 3.1, 12 + flicker * 0.6);
+        ctx.closePath();
+        ctx.fill();
+      }
+    });
+  }
 
   // Legs (animated cartoon stride)
   const legSwing = Math.sin(walkPhase) * 4;

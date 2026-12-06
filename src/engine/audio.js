@@ -5,6 +5,8 @@ export class SoundEngine {
     this.ctx = null;
     this.muted = false;
     this.lastJetTick = 0;
+    this.lastWindTick = 0;
+    this.lastSlideTick = 0;
   }
 
   _ensureContext() {
@@ -219,5 +221,105 @@ export class SoundEngine {
 
   playBossAimShot() {
     this.playTone({ freq: 520, endFreq: 175, duration: 0.15, type: "sawtooth", gain: 0.09 });
+  }
+
+  playWindWhoosh(nowMs = 0) {
+    // Airy Planet Micross updraft / gale-tube whoosh!
+    if (nowMs && nowMs - this.lastWindTick < 320) return;
+    if (nowMs) this.lastWindTick = nowMs;
+    this.playTone({ freq: 240, endFreq: 590, duration: 0.22, type: "sine", gain: 0.075 });
+    this.playTone({ freq: 360, endFreq: 780, duration: 0.18, type: "triangle", gain: 0.05 });
+  }
+
+  playTornadoZap() {
+    // Whirling cyclone spin + thunderhead static zap!
+    this.playTone({ freq: 680, endFreq: 190, duration: 0.24, type: "sawtooth", gain: 0.11 });
+    this.playTone({ freq: 310, endFreq: 920, duration: 0.19, type: "triangle", gain: 0.08 });
+  }
+
+  playGaleShift() {
+    // King Tornadex's arena-wide Gale Force wind shift!
+    this.playTone({ freq: 185, endFreq: 540, duration: 0.32, type: "triangle", gain: 0.1 });
+    this.playTone({ freq: 290, endFreq: 720, duration: 0.26, type: "sine", gain: 0.08 });
+  }
+
+  playIceSlide(nowMs = 0) {
+    // Crisp glassy frost-skate shimmer as pilot glides across Planet Micross's slippery floors!
+    if (nowMs && nowMs - this.lastSlideTick < 135) return;
+    if (nowMs) this.lastSlideTick = nowMs;
+    this.playTone({ freq: 980, endFreq: 1380, duration: 0.075, type: "sine", gain: 0.032 });
+  }
+
+  playFrostPuff() {
+    // Blizzard Bellows Alien accordion squeeze + frosty snow-ring puff!
+    this.playTone({ freq: 320, endFreq: 690, duration: 0.14, type: "triangle", gain: 0.07 });
+    this.playTone({ freq: 860, endFreq: 1240, duration: 0.1, type: "sine", gain: 0.045 });
+  }
+
+  playLightningStrike() {
+    this.playTone({ freq: 1480, endFreq: 260, duration: 0.19, type: "sawtooth", gain: 0.11 });
+    this.playTone({ freq: 145, endFreq: 46, duration: 0.28, type: "square", gain: 0.095 });
+  }
+
+  playBootJump() {
+    // Crisp cartoon space-boots jump on Planet Micross (where Big Boss destroyed your jetpack!)
+    this.playTone({ freq: 240, endFreq: 520, duration: 0.11, type: "triangle", gain: 0.075 });
+  }
+
+  playJetpackDestroyed() {
+    this.playTone({ freq: 1560, endFreq: 190, duration: 0.28, type: "sawtooth", gain: 0.13 });
+    this.playTone({ freq: 165, endFreq: 38, duration: 0.42, type: "square", gain: 0.14 });
+  }
+
+  playRocketCrash() {
+    this.playTone({ freq: 210, endFreq: 42, duration: 0.34, type: "sawtooth", gain: 0.13 });
+    this.playTone({ freq: 520, endFreq: 110, duration: 0.22, type: "square", gain: 0.085 });
+  }
+
+  playTorpedoLaunch() {
+    this.playTone({ freq: 880, endFreq: 660, duration: 0.12, type: "sine", gain: 0.09 });
+    this.playTone({ freq: 195, endFreq: 78, duration: 0.28, type: "sawtooth", gain: 0.11 });
+  }
+
+  playSlingshotTwang() {
+    this.playTone({ freq: 165, endFreq: 690, duration: 0.22, type: "triangle", gain: 0.12 });
+    this.playTone({ freq: 310, endFreq: 980, duration: 0.16, type: "sine", gain: 0.09 });
+  }
+
+  playPodOpen() {
+    this.playTone({ freq: 340, endFreq: 680, duration: 0.14, type: "triangle", gain: 0.09 });
+    this.playTone({ freq: 680, endFreq: 1020, duration: 0.18, type: "sine", gain: 0.08 });
+  }
+
+  playPowerGem() {
+    // Heroic ascending fanfare when collecting the Extra Jetpack Power Gem!
+    this.playTone({ freq: 523, endFreq: 784, duration: 0.15, type: "triangle", gain: 0.11 });
+    this.playTone({ freq: 784, endFreq: 1318, duration: 0.32, type: "sine", gain: 0.11 });
+  }
+
+  playIceCreamSplat() {
+    this.playTone({ freq: 440, endFreq: 165, duration: 0.19, type: "sine", gain: 0.11 });
+    this.playTone({ freq: 310, endFreq: 210, duration: 0.14, type: "triangle", gain: 0.08 });
+  }
+
+  playPoisonBanana() {
+    this.playTone({ freq: 520, endFreq: 175, duration: 0.22, type: "sawtooth", gain: 0.095 });
+    this.playTone({ freq: 290, endFreq: 430, duration: 0.16, type: "sine", gain: 0.085 });
+  }
+
+  playAnchorClang() {
+    this.playTone({ freq: 720, endFreq: 310, duration: 0.24, type: "triangle", gain: 0.12 });
+    this.playTone({ freq: 185, endFreq: 92, duration: 0.22, type: "square", gain: 0.1 });
+  }
+
+  playCannonBoom() {
+    this.playTone({ freq: 190, endFreq: 52, duration: 0.24, type: "sawtooth", gain: 0.13 });
+    this.playTone({ freq: 320, endFreq: 110, duration: 0.14, type: "square", gain: 0.085 });
+  }
+
+  playEarthExplosion() {
+    this.playTone({ freq: 180, endFreq: 32, duration: 0.52, type: "sawtooth", gain: 0.15 });
+    this.playTone({ freq: 420, endFreq: 58, duration: 0.38, type: "square", gain: 0.12 });
+    this.playTone({ freq: 920, endFreq: 210, duration: 0.55, type: "sine", gain: 0.09 });
   }
 }
